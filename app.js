@@ -14,7 +14,7 @@
     layers: { stations: true, sat: true, starlink: true, debris: true },
     showStars: true,
     panelOpen: true,
-    activeTab: 'object',
+    activeTab: 'object', // null pomeni, da je vsebina zavihkov skrita
     skyMirror: true,
     compassOn: false,
     compassHeading: 0,
@@ -33,6 +33,7 @@
     starlinkAllRecords: null,
     launchesCache: null,
     neoCache: null,
+    voyagerFactIdx: Math.floor(Math.random() * 10),
     selectedId: null,
     hoveredId: null,
     selectedTrail: [],
@@ -62,7 +63,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.1//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.2//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -157,7 +158,7 @@
     return { azDeg: ((Math.atan2(y, x) * RAD2DEG) % 360 + 360) % 360, elevDeg };
   }
 
-  // === 3. SONČNI VZHOD / ZAHOD IN POLKROŽNI LOK ===
+  // === 3. MODEREN SREDINSKI SONČNI INDIKATOR ===
   function calcSunRiseSet(date, lat, lon, isSunrise) {
     const startOfYear = new Date(date.getFullYear(), 0, 0);
     const N = Math.floor((date - startOfYear) / 86400000);
@@ -194,37 +195,100 @@
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
 
-    const cx = w / 2, cy = h - 14, r = 52;
-    ctx.strokeStyle = 'rgba(136, 158, 194, 0.28)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(cx - r - 18, cy); ctx.lineTo(cx + r + 18, cy); ctx.stroke();
+    const cx = w / 2, cy = h - 18, r = 68;
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)'; ctx.lineWidth = 3;
+    // Naslov znotraj widgeta
+    ctx.font = 'bold 10px system-ui';
+    ctx.fillStyle = sunElevDeg < -4 ? '#38bdf8' : '#fbbf24';
+    ctx.textAlign = 'center';
+    ctx.fillText(sunElevDeg < -4 ? '🌙 ČAS ZA OPAZOVANJE NEBA' : '☀️ ČAS ZA OPAZOVANJE (PODNEVI)', cx, 12);
+
+    // Linija obzorja s prelivom
+    const hGrad = ctx.createLinearGradient(cx - r - 30, cy, cx + r + 30, cy);
+    hGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.5)');
+    hGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.strokeStyle = hGrad; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx - r - 30, cy); ctx.lineTo(cx + r + 30, cy); ctx.stroke();
+
+    // Zlati polkrožni lok (sij kot na radarju)
+    const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+    arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
+    arcGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.85)');
+    arcGrad.addColorStop(1, 'rgba(251, 146, 60, 0.35)');
+    ctx.strokeStyle = arcGrad; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0, false); ctx.stroke();
 
+    // Točki vzhoda in zahoda na obzorju
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath(); ctx.arc(cx - r, cy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + r, cy, 3, 0, Math.PI * 2); ctx.fill();
+
+    // Položaj Sonca
+    let isDay = false;
     let arcAngle = Math.PI * 1.5;
     if (rise && set) {
       const nowMs = now.getTime(), riseMs = rise.getTime(), setMs = set.getTime();
       if (nowMs >= riseMs && nowMs <= setMs) {
+        isDay = true;
         arcAngle = Math.PI + ((nowMs - riseMs) / (setMs - riseMs)) * Math.PI;
-      } else {
-        arcAngle = nowMs > setMs ? 2 * Math.PI + 0.22 : Math.PI - 0.22;
       }
     }
-    const px = cx + r * Math.cos(arcAngle);
-    const py = Math.min(h - 6, cy + r * Math.sin(arcAngle));
 
-    ctx.fillStyle = sunElevDeg > 0 ? '#fbbf24' : (sunElevDeg > -6 ? '#fb923c' : '#64748b');
-    ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
-    if (sunElevDeg > -6) {
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
-      ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+    if (isDay) {
+      const px = cx + r * Math.cos(arcAngle);
+      const py = cy + r * Math.sin(arcAngle);
+
+      // Sij okrog moderne ikone Sonca
+      const glow = ctx.createRadialGradient(px, py, 2, px, py, 16);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      glow.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+      glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
+
+      // Žarki Sonca
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(a) * 8, py + Math.sin(a) * 8);
+        ctx.lineTo(px + Math.cos(a) * 11.5, py + Math.sin(a) * 11.5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(px, py, 5.8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Nočni simbol na sredini pod vrhom loka (moderna zlatorumeno-modra luna + sijoč obroč)
+      const mx = cx, my = cy - 28;
+      const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 18);
+      mGlow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+      mGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = mGlow;
+      ctx.beginPath(); ctx.arc(mx, my, 18, 0, Math.PI * 2); ctx.fill();
+
+      // Srp lune
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(mx, my, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#091120';
+      ctx.beginPath(); ctx.arc(mx + 3.5, my - 2, 6.8, 0, Math.PI * 2); ctx.fill();
     }
-
-    ctx.font = '10px system-ui'; ctx.fillStyle = '#889ec2'; ctx.textAlign = 'center';
-    ctx.fillText(sunElevDeg < -4 ? '🌙 ČAS ZA OPAZOVANJE' : '☀️ DNEVNA SVETLOBA', cx, 12);
   }
 
-  // === 4. LUNA IN DOGODKI ===
+  // === 4. LUNA, NOVIČKE IN VOYAGER ZANIMIVOSTI ===
+  const VOYAGER_FACTS = [
+    { q: 'Kaj Voyager 1 nosi za vesoljce na svoji "Zlati plošči"?', a: 'Pozdrave v 55 jezikih (tudi glasbo Bacha, Mozarta in Chucka Berryja), zvoke kitov, dežja, otroškega smeha ter zemljevid, kako najti Zemljo!' },
+    { q: 'Zakaj ima Voyager 1 ugasnjeno kamero?', a: 'Da prihrani dragoceno elektriko! Njegova zadnja slika je bila slavna "Bleda modra pika" leta 1990 – fotografija Zemlje z razdalje 6 milijard km.' },
+    { q: 'Kaj poganja Voyagerja 1, ko je tako daleč od Sonca?', a: 'Sonce je tam le kot majhna zvezda, zato sončne celice ne bi delovale. Poganjata ga majhni jedrski bateriji iz plutonija, ki počasi izgubljata moč.' },
+    { q: 'Kako močan je njegov radijski oddajnik?', a: 'Ima le okrog 23 vatov moči – približno toliko kot žarnica v hladilniku! Kljub temu ga ogromne antene na Zemlji slišijo z razdalje več kot 25 milijard km.' },
+    { q: 'Kaj se je zgodilo novembra 2026?', a: 'Voyager 1 je postal prvi človeški izdelek, ki je dosegel razdaljo 1 svetlobnega dneva od Zemlje – signal z njega potuje k nam polnih 24 ur!' },
+    { q: 'Kaj je Heliopavza, ki jo je prečkal?', a: 'To je meja sončnega vetra – točka na razdalji 121 AU, kjer je Voyager 1 zares zapustil zaščitni mehurček našega Sonca in vstopil v medzvezdni prostor.' },
+    { q: 'Katero veliko odkritje je naredil pri Jupitru?', a: 'Leta 1979 je na Jupitrovi luni Io odkril prve delujoče vulkane izven Zemlje – to je spremenilo naše razumevanje osončja!' },
+    { q: 'Kako hitro bi letelo potniško letalo do tja?', a: 'Potniško letalo pri 900 km/h bi za pot do mesta, kjer je zdaj Voyager 1, potrebovalo več kot 3.200 let neprekinjenega leta!' },
+    { q: 'Kaj bo naslednja stvar, ki jo bo srečal?', a: 'Približno čez 300 let bo vstopil v Oortov oblak (velikanski oblak ledenih kometov okrog Osončja), za prehod skozenj pa bo potreboval 30.000 let.' },
+    { q: 'Zakaj so leta 1977 izstrelili dva Voyagerja (1 in 2)?', a: 'Ker so bili Jupiter, Saturn, Uran in Neptun poravnani v redkem položaju, ki se zgodi le enkrat na 176 let – to je omogočilo "vesoljsko fračo" od planeta do planeta.' }
+  ];
+
   function getMoonPhaseInfo(date) {
     const refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0), synodic = 29.530588853;
     const age = (((date.getTime() - refNewMoon) / 86400000 % synodic) + synodic) % synodic;
@@ -400,10 +464,7 @@
   async function loadAllLayers(forceFresh = false) {
     document.getElementById('countBadge').textContent = 'Nalagam sloje...';
     const ok = await ensureSatelliteJs();
-    if (!ok) {
-      document.getElementById('countBadge').textContent = 'Napaka knjižnice';
-      return;
-    }
+    if (!ok) { document.getElementById('countBadge').textContent = 'Napaka knjižnice'; return; }
 
     try {
       const results = await Promise.allSettled([
@@ -442,7 +503,7 @@
       updateRefreshHeader();
       updateIssTopStrip();
       recomputePositions();
-      renderSidePanel();
+      if (state.activeTab) renderSidePanel();
     } catch (_) {
       document.getElementById('countBadge').textContent = 'Napaka povezave';
     }
@@ -492,9 +553,7 @@
     }
 
     const showBtn = document.getElementById('stripShowIssBtn');
-    if (showBtn) showBtn.addEventListener('click', () => {
-      selectSatellite(state.issSat.id, true);
-    });
+    if (showBtn) showBtn.addEventListener('click', () => selectSatellite(state.issSat.id, true));
     const calBtn = document.getElementById('stripCalIssBtn');
     if (calBtn && state.issNextPass) calBtn.addEventListener('click', () => {
       const p = state.issNextPass;
@@ -685,7 +744,6 @@
     return null;
   }
 
-  // Naloži sliko ISS v glavo strani
   function loadHeroIssPhoto() {
     fetchWikiPhoto('International Space Station').then(photo => {
       const img = document.getElementById('heroIssImg');
@@ -868,28 +926,40 @@
     requestAnimationFrame(drawRadar);
   }
 
-  // === 12. VESOLJSKI CENTER (SKRČENJE + ZAVIHKI) ===
+  // === 12. VESOLJSKI CENTER (SLOJNI ZAVIHKI) ===
   function syncPanelCollapse() {
     const panel = document.getElementById('sidePanel');
     const btn = document.getElementById('panelToggleBtn');
     panel.classList.toggle('is-collapsed', !state.panelOpen);
     btn.classList.toggle('active', state.panelOpen);
-    btn.textContent = state.panelOpen ? '▲ Skrči podatke' : '▼ Razširi podatke';
+    btn.textContent = state.panelOpen ? '▲ Skrči' : '▼ Razširi';
   }
 
-  function switchTab(tab, shouldScroll = true) {
-    if (!state.panelOpen) {
-      state.panelOpen = true;
-      syncPanelCollapse();
-    }
-    state.activeTab = tab;
+  function syncTabButtons() {
     const map = {
       object: 'tabObject', starlink: 'tabStarlink', launches: 'tabLaunches',
       alerts: 'tabAlerts', voyager: 'tabVoyager', news: 'tabNews'
     };
     Object.entries(map).forEach(([k, id]) => {
-      document.getElementById(id).classList.toggle('active', k === tab);
+      document.getElementById(id).classList.toggle('active', k === state.activeTab);
     });
+    document.getElementById('sideContent').classList.toggle('is-hidden', state.activeTab === null);
+  }
+
+  function switchTab(tab, shouldScroll = true, forceOpen = false) {
+    if (!state.panelOpen) {
+      state.panelOpen = true;
+      syncPanelCollapse();
+    }
+    // Ponovni klik na že aktiven zavihek skrije vsebino (kot sloj!)
+    if (!forceOpen && state.activeTab === tab) {
+      state.activeTab = null;
+      syncTabButtons();
+      return;
+    }
+
+    state.activeTab = tab;
+    syncTabButtons();
     renderSidePanel();
     if (shouldScroll) {
       document.getElementById('sidePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -897,6 +967,7 @@
   }
 
   function renderSidePanel() {
+    if (!state.activeTab) return;
     if (state.activeTab === 'starlink') renderStarlinkTab();
     else if (state.activeTab === 'launches') renderLaunchesTab();
     else if (state.activeTab === 'alerts') renderAlertsTab();
@@ -1081,7 +1152,10 @@
         : `<div class="info-block"><strong style="color:var(--accent); display:block; margin-bottom:4px;">🚂 Trenutno ni strnjenega nizkega vlakca</strong><p style="font-size:0.81rem; color:var(--muted);">Starlink vlakec je najlepše viden 1–4 dni po izstrelitvi, ko so sateliti pod 400 km.</p></div>`;
 
       box.innerHTML = `
-        <div class="kid-box"><strong>Kaj je Starlink vlakec?</strong>SpaceX občasno izstreli ~20–24 internetnih satelitov hkrati. Prve dni po izstrelitvi letijo v svetleči vrsti kot biseri na vrvici.</div>
+        <div class="photo-box" id="starlinkPhotoBox">
+          <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Starlink...</span>
+        </div>
+        <div class="kid-box"><strong>Kaj je Starlink vlakec?</strong>SpaceX občasno izstreli ~20–24 internetnih satelitov hkrati. Prve dni po izstrelitvi letijo v svetleči vrsti kot biseri na vrvici, potem pa se razpršijo po svojih orbitah.</div>
         <div class="metrics">
           <div class="metric"><div class="metric-label">Aktivnih Starlinkov</div><div class="metric-val">${sum.totalCount.toLocaleString('sl-SI')}</div></div>
           <div class="metric"><div class="metric-label">V nizki orbiti (&lt;420 km)</div><div class="metric-val">${sum.lowCount}</div></div>
@@ -1089,6 +1163,14 @@
         ${trainHtml}
         <button class="active" id="focusStarlinkBtn" style="width:100%; padding:10px;">🚂 Na radarju poudari samo Starlinke</button>
       `;
+
+      fetchWikiPhoto('Starlink').then(photo => {
+        const pBox = document.getElementById('starlinkPhotoBox');
+        if (!pBox || state.activeTab !== 'starlink') return;
+        pBox.innerHTML = photo
+          ? `<img src="${photo.url}" alt="Starlink" /><span class="photo-caption">Wikipedia: ${photo.title}</span>`
+          : `<div style="text-align:center; color:var(--muted); font-size:0.85rem;">🚂 SpaceX Starlink</div>`;
+      });
 
       document.getElementById('focusStarlinkBtn').addEventListener('click', () => {
         state.layers = { stations: false, sat: false, starlink: true, debris: false };
@@ -1249,6 +1331,8 @@
 
   function renderVoyagerTab() {
     const box = document.getElementById('sideContent');
+    state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
+    const fact = VOYAGER_FACTS[state.voyagerFactIdx];
     const v = getVoyager1LiveStats();
     const sigH = Math.floor(v.signalHours), sigM = Math.floor((v.signalHours - sigH) * 60), sigS = Math.floor(((v.signalHours - sigH) * 60 - sigM) * 60);
 
@@ -1262,9 +1346,19 @@
         Izstreljen 5. septembra 1977. Prav <strong>18. novembra 2026</strong> je dosegel mejnik: <strong>1 svetlobni dan od Zemlje</strong>! Radijski signal do njega potuje več kot 24 ur.
       </div>
 
+      <!-- DINAMIČNO VPRAŠANJE ZA OTROKE PRED 3D POGLEDOM -->
+      <div class="did-you-know">
+        <div class="dyk-top">
+          <span class="dyk-label">💡 Ali ste vedeli?</span>
+          <button type="button" class="btn-xs" id="nextVoyFactBtn">🎲 Novo vprašanje</button>
+        </div>
+        <div class="dyk-q" id="voyFactQ">${fact.q}</div>
+        <div class="dyk-a" id="voyFactA">${fact.a}</div>
+      </div>
+
       <div class="voyager-map">
-        <div style="font-size:0.74rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">3D pogled: Osončje → Medzvezdni prostor</div>
-        <svg viewBox="0 0 380 140" style="width:100%; height:auto; display:block;">
+        <div style="font-size:0.74rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">3D pogled: Osončje → Medzvezdni prostor → Zvezda Gliese 445</div>
+        <svg viewBox="0 0 380 145" style="width:100%; height:auto; display:block;">
           <defs>
             <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#fef08a"/>
@@ -1278,43 +1372,39 @@
             </radialGradient>
           </defs>
 
-          <!-- Heliopavza 3D mehurček -->
-          <ellipse cx="145" cy="90" rx="125" ry="42" fill="url(#helioBubble)" stroke="rgba(244,114,182,0.45)" stroke-dasharray="3 3" stroke-width="1"/>
-          <text x="235" y="132" fill="#f472b6" font-size="8.5" text-anchor="middle">Heliopavza (121 AU)</text>
+          <ellipse cx="135" cy="92" rx="115" ry="40" fill="url(#helioBubble)" stroke="rgba(244,114,182,0.45)" stroke-dasharray="3 3" stroke-width="1"/>
+          <text x="210" y="136" fill="#f472b6" font-size="8" text-anchor="middle">Heliopavza (121 AU)</text>
 
-          <!-- Nagnjene 3D orbite planetov -->
-          <ellipse cx="115" cy="90" rx="22" ry="7" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="0.9"/>
-          <ellipse cx="115" cy="90" rx="45" ry="15" fill="none" stroke="rgba(253,186,116,0.35)" stroke-width="0.9"/>
-          <ellipse cx="115" cy="90" rx="72" ry="24" fill="none" stroke="rgba(253,230,138,0.35)" stroke-width="0.9"/>
-          <ellipse cx="115" cy="90" rx="102" ry="33" fill="none" stroke="rgba(96,165,250,0.4)" stroke-width="0.9"/>
+          <ellipse cx="105" cy="92" rx="20" ry="6.5" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="0.9"/>
+          <ellipse cx="105" cy="92" rx="42" ry="14" fill="none" stroke="rgba(253,186,116,0.35)" stroke-width="0.9"/>
+          <ellipse cx="105" cy="92" rx="68" ry="22" fill="none" stroke="rgba(253,230,138,0.35)" stroke-width="0.9"/>
+          <ellipse cx="105" cy="92" rx="95" ry="31" fill="none" stroke="rgba(96,165,250,0.4)" stroke-width="0.9"/>
 
-          <!-- Sonce -->
-          <circle cx="115" cy="90" r="14" fill="url(#sunGlow)"/>
-          <circle cx="115" cy="90" r="5" fill="#fef08a"/>
-          <text x="115" y="112" fill="#fbbf24" font-size="8" text-anchor="middle">Sonce</text>
+          <circle cx="105" cy="92" r="13" fill="url(#sunGlow)"/>
+          <circle cx="105" cy="92" r="4.5" fill="#fef08a"/>
+          <text x="105" y="114" fill="#fbbf24" font-size="8" text-anchor="middle">Sonce</text>
 
-          <!-- Planeti na 3D orbitah -->
-          <circle cx="137" cy="90" r="2.6" fill="#38bdf8"/>
-          <text x="142" y="88" fill="#7dd3fc" font-size="7.5">Zemlja</text>
+          <circle cx="125" cy="92" r="2.5" fill="#38bdf8"/>
+          <text x="130" y="90" fill="#7dd3fc" font-size="7.5">Zemlja</text>
+          <circle cx="64" cy="88" r="3.6" fill="#fdba74"/>
+          <circle cx="168" cy="85" r="3.2" fill="#fde68a"/>
+          <circle cx="22" cy="108" r="2.6" fill="#60a5fa"/>
+          <text x="24" y="122" fill="#94a3b8" font-size="7.5">Neptun (30)</text>
 
-          <circle cx="72" cy="86" r="3.8" fill="#fdba74"/>
-          <text x="65" y="80" fill="#94a3b8" font-size="7.5" text-anchor="end">Jupiter</text>
-
-          <circle cx="182" cy="83" r="3.4" fill="#fde68a"/>
-          <ellipse cx="182" cy="83" rx="7" ry="2" transform="rotate(-15 182 83)" fill="none" stroke="#fde68a" stroke-width="0.8"/>
-          <text x="190" y="79" fill="#94a3b8" font-size="7.5">Saturn</text>
-
-          <circle cx="28" cy="106" r="2.8" fill="#60a5fa"/>
-          <text x="26" y="120" fill="#94a3b8" font-size="7.5">Neptun (30 AU)</text>
-
-          <!-- Pot Voyager 1 pod kotom +35° iz ravnine Osončja -->
-          <line x1="115" y1="90" x2="328" y2="26" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4 3"/>
-          <circle cx="328" cy="26" r="10" fill="rgba(52,211,153,0.2)">
+          <!-- Pot Voyagerja 1 -->
+          <line x1="105" y1="92" x2="275" y2="42" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <line x1="275" y1="42" x2="352" y2="20" stroke="rgba(251,191,36,0.4)" stroke-width="1.2" stroke-dasharray="2 3"/>
+          <circle cx="275" cy="42" r="9" fill="rgba(52,211,153,0.2)">
             <animate attributeName="r" values="6;13;6" dur="2.5s" repeatCount="indefinite"/>
             <animate attributeName="opacity" values="0.6;0.1;0.6" dur="2.5s" repeatCount="indefinite"/>
           </circle>
-          <circle cx="328" cy="26" r="4" fill="#34d399"/>
-          <text x="322" y="14" fill="#34d399" font-size="9" font-weight="bold" text-anchor="middle">Voyager 1 (~${Math.round(v.distSunAu)} AU)</text>
+          <circle cx="275" cy="42" r="4" fill="#34d399"/>
+          <text x="268" y="28" fill="#34d399" font-size="8.5" font-weight="bold" text-anchor="middle">Voyager 1 (~${Math.round(v.distSunAu)} AU)</text>
+
+          <!-- Prva zvezda Gliese 445 -->
+          <circle cx="354" cy="20" r="4.5" fill="#f87171"/>
+          <circle cx="354" cy="20" r="9" fill="rgba(248,113,113,0.25)"/>
+          <text x="346" y="38" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">Gliese 445</text>
         </svg>
       </div>
 
@@ -1344,8 +1434,20 @@
           <div class="metric-val">${v.missionText}</div>
           <div class="metric-hint">Od 5. septembra 1977</div>
         </div>
+        <div class="metric" style="grid-column: span 2; border-color: rgba(248,113,113,0.35);">
+          <div class="metric-label">⭐ Prva zvezda na poti: Gliese 445 (ozvezdje Žirafe)</div>
+          <div class="metric-val" style="color:#fca5a5;">Čez pribl. 40.000 let · mimolet na 1,65 sv. leta</div>
+          <div class="metric-hint">Trenutna razdalja do zvezde je ~17,1 svetlobnega leta (~162 bilijonov km), a tudi zvezda leti proti nam! Ob mimoletu bo Voyager 1 bližje njej kot je našemu Soncu najbližja zvezda Proksima Kentavra.</div>
+        </div>
       </div>
     `;
+
+    document.getElementById('nextVoyFactBtn').addEventListener('click', () => {
+      state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
+      const f = VOYAGER_FACTS[state.voyagerFactIdx];
+      document.getElementById('voyFactQ').textContent = f.q;
+      document.getElementById('voyFactA').textContent = f.a;
+    });
 
     fetchWikiPhoto('Voyager 1').then(photo => {
       const pBox = document.getElementById('voyagerPhotoBox');
@@ -1387,7 +1489,7 @@
 
   function selectSatellite(id, shouldScroll = false) {
     state.selectedId = id;
-    switchTab('object', shouldScroll);
+    switchTab('object', shouldScroll, true);
     const observerGd = { longitude: state.lon * DEG2RAD, latitude: state.lat * DEG2RAD, height: state.altKm };
     updateSelectedTrail(getSimNow(), observerGd);
     renderSidePanel();
@@ -1491,13 +1593,11 @@
     if (hit) selectSatellite(hit.id, true);
   });
 
-  // Skrčenje / razširitev Vesoljskega centra
   document.getElementById('panelToggleBtn').addEventListener('click', () => {
     state.panelOpen = !state.panelOpen;
     syncPanelCollapse();
   });
 
-  // Zavihki
   document.getElementById('tabObject').addEventListener('click', () => switchTab('object', true));
   document.getElementById('tabStarlink').addEventListener('click', () => switchTab('starlink', true));
   document.getElementById('tabLaunches').addEventListener('click', () => switchTab('launches', true));
@@ -1588,6 +1688,7 @@
   // === ZAGON ===
   loadHeroIssPhoto();
   syncPanelCollapse();
+  syncTabButtons();
   renderSidePanel();
   drawRadar();
   loadAllLayers(false);
