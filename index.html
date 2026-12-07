@@ -301,7 +301,7 @@
 
 <div class="footer-note">
   <span id="cacheInfo">Vir orbit: CelesTrak (GP/OMM) · Fotografije: Wikipedia</span>
-  <button id="pwaExportBtn" class="btn-sm">📱 Prenesi ikone za GitHub (PWA)</button>
+  
 </div>
 
 <script>
@@ -1555,7 +1555,7 @@
     state.skyMirror = !state.skyMirror;
     document.getElementById('mirrorBtn').textContent = state.skyMirror ? '🔄 Pogled: Nebo' : '🔄 Pogled: Zemljevid';
   });
-  document.getElementById('pwaExportBtn').addEventListener('click', exportPwaAssets);
+  
   document.getElementById('gpsBtn').addEventListener('click', () => {
     if (!navigator.geolocation) { alert('Brskalnik ne podpira GPS lokacije.'); return; }
     document.getElementById('locBadge').textContent = '📍 Iščem lokacijo...';
