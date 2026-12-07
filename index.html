@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.1</title>
+  <title>Orbital Watch v2.2</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.1 · Družinski vesoljski radar</span>
+        <span class="version-tag">v2.2 · Družinski vesoljski radar</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -104,10 +104,10 @@
         <div class="legend-item"><span class="triangle-swatch"></span> Odpadki / rakete</div>
       </div>
 
-      <!-- POLKROŽNI SONČNI INDIKATOR -->
+      <!-- SREDINSKI MODEREN SONČNI INDIKATOR -->
       <div class="sun-widget">
         <div class="sun-arc-wrap">
-          <canvas id="sunArcCanvas" width="220" height="72"></canvas>
+          <canvas id="sunArcCanvas" width="300" height="106"></canvas>
         </div>
         <div class="sun-details">
           <div class="sun-times">
@@ -122,15 +122,15 @@
       </div>
     </section>
 
-    <!-- DESNO: VESOLJSKI CENTER (Z MOŽNOSTJO SKRČENJA) -->
+    <!-- DESNO: VESOLJSKI CENTER -->
     <aside class="card side-panel" id="sidePanel">
       <div class="panel-header-bar" id="panelHeaderBar">
         <div class="panel-title-wrap">
           <span style="font-size:1.1rem;">📡</span>
           <h2 class="panel-title-glow">Vesoljski center</h2>
         </div>
-        <button id="panelToggleBtn" class="layer-btn active btn-sm" title="Odpri ali skrči podrobne rubrike">
-          ▲ Skrči podatke
+        <button id="panelToggleBtn" class="layer-btn active btn-sm" title="Odpri ali skrči celoten Vesoljski center">
+          ▲ Skrči
         </button>
       </div>
 
