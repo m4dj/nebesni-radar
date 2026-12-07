@@ -23,13 +23,9 @@ body {
   line-height: 1.5;
 }
 
-.app-shell {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 14px 18px 28px;
-}
+.app-shell { max-width: 1280px; margin: 0 auto; padding: 14px 18px 28px; }
 
-/* GLAVA V OKVIRU + HOLOGRAM + SIJ */
+/* GLAVA V OKVIRU + ISS OZADJE + SIJ */
 .hero-header {
   position: relative;
   overflow: hidden;
@@ -38,24 +34,34 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 16px 20px;
+  padding: 18px 22px;
   border-radius: 16px;
   border: 1px solid rgba(56, 189, 248, 0.35);
-  background: linear-gradient(125deg, rgba(14, 26, 48, 0.96) 0%, rgba(8, 14, 26, 0.96) 100%);
+  background: linear-gradient(125deg, rgba(14, 26, 48, 0.96) 0%, rgba(8, 14, 26, 0.98) 100%);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 189, 248, 0.06);
   margin-bottom: 12px;
 }
 
-.hero-hologram {
+.hero-bg-photo {
   position: absolute;
-  right: 14%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 220px;
-  height: 110px;
-  color: rgba(56, 189, 248, 0.16);
+  top: -12px;
+  right: 12%;
+  width: 280px;
+  height: 135px;
   pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.2));
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  -webkit-mask-image: radial-gradient(ellipse at 55% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0) 74%);
+  mask-image: radial-gradient(ellipse at 55% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0) 74%);
+}
+.hero-bg-photo.loaded { opacity: 0.34; }
+.hero-bg-photo img {
+  width: 100%; height: 100%; object-fit: cover;
+  filter: saturate(1.25) contrast(1.1);
+}
+
+@media (max-width: 680px) {
+  .hero-bg-photo { right: -20px; width: 210px; opacity: 0.25; }
 }
 
 .hero-left { position: relative; z-index: 2; }
@@ -68,40 +74,26 @@ body {
 }
 @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-/* Zvezdni sij čez črke naslova */
 .shimmer-title {
-  font-size: 1.32rem;
+  font-size: 1.48rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: linear-gradient(
-    110deg,
-    #e6eefc 0%,
-    #e6eefc 38%,
-    #ffffff 48%,
-    #7dd3fc 52%,
-    #e6eefc 62%,
-    #e6eefc 100%
-  );
+  background: linear-gradient(110deg, #e6eefc 0%, #e6eefc 38%, #ffffff 48%, #7dd3fc 52%, #e6eefc 62%, #e6eefc 100%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   animation: titleShimmer 5.5s linear infinite;
 }
-.shimmer-title span { font-weight: 500; opacity: 0.9; }
-@keyframes titleShimmer {
-  0% { background-position: 180% 0; }
-  100% { background-position: -80% 0; }
-}
+@keyframes titleShimmer { 0% { background-position: 180% 0; } 100% { background-position: -80% 0; } }
 
 .sub-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  margin-top: 4px; font-size: 0.76rem; color: var(--muted);
+  margin-top: 5px; font-size: 0.76rem; color: var(--muted);
 }
 .version-tag {
-  color: rgba(136, 158, 194, 0.85);
-  background: rgba(255, 255, 255, 0.04);
+  color: rgba(136, 158, 194, 0.88); background: rgba(255, 255, 255, 0.04);
   padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06);
 }
 .refresh-tag { color: var(--muted); }
@@ -117,30 +109,17 @@ button:hover { border-color: var(--accent); }
 .btn-xs { padding: 2px 7px; font-size: 0.74rem; }
 
 .btn-cam {
-  background: rgba(248, 113, 113, 0.15);
-  border-color: rgba(248, 113, 113, 0.55);
-  color: #fecaca;
-  font-weight: 600;
+  background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca; font-weight: 600;
 }
-.btn-cam:hover { border-color: var(--danger); background: rgba(248, 113, 113, 0.25); }
+.btn-cam:hover { border-color: var(--danger); background: rgba(248, 113, 113, 0.28); }
 
-button.active {
-  background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #fff; font-weight: 600;
-}
-button.active-pink {
-  background: rgba(244, 114, 182, 0.2); border-color: var(--station); color: #fff; font-weight: 600;
-}
-button.active-green {
-  background: rgba(52, 211, 153, 0.18); border-color: var(--green); color: #fff; font-weight: 600;
-}
-button.active-gold {
-  background: rgba(251, 191, 36, 0.2); border-color: var(--gold); color: #fff; font-weight: 600;
-}
+button.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.active-pink { background: rgba(244, 114, 182, 0.2); border-color: var(--station); color: #fff; font-weight: 600; }
+button.active-green { background: rgba(52, 211, 153, 0.18); border-color: var(--green); color: #fff; font-weight: 600; }
+button.active-gold { background: rgba(251, 191, 36, 0.2); border-color: var(--gold); color: #fff; font-weight: 600; }
 
-/* Utripajoča obroba za vklopljene sloje */
-.layer-btn.active {
-  animation: layerGlow 2.4s ease-in-out infinite;
-}
+.layer-btn.active { animation: layerGlow 2.4s ease-in-out infinite; }
 @keyframes layerGlow {
   0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); border-color: var(--accent); }
   50% { box-shadow: 0 0 10px 1px rgba(56, 189, 248, 0.45); border-color: #7dd3fc; }
@@ -151,24 +130,41 @@ button.active-gold {
   background: rgba(5, 9, 18, 0.75); border: 1px solid var(--border); border-radius: 8px;
 }
 
-/* STALNI ISS INDIKATOR */
+/* RUBRIKA ISS */
 .iss-strip {
-  padding: 10px 15px; border-radius: 12px; margin-bottom: 14px;
-  background: linear-gradient(90deg, rgba(244, 114, 182, 0.14), rgba(11, 19, 34, 0.95));
+  padding: 11px 16px; border-radius: 13px; margin-bottom: 14px;
+  background: linear-gradient(95deg, rgba(244, 114, 182, 0.14), rgba(11, 19, 34, 0.96) 55%);
   border: 1px solid rgba(244, 114, 182, 0.35);
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.85rem;
 }
 .iss-strip.live-now {
   border-color: var(--station);
-  background: linear-gradient(90deg, rgba(244, 114, 182, 0.25), rgba(56, 189, 248, 0.14));
-  box-shadow: 0 0 20px rgba(244, 114, 182, 0.22);
+  background: linear-gradient(95deg, rgba(244, 114, 182, 0.26), rgba(56, 189, 248, 0.14));
+  box-shadow: 0 0 22px rgba(244, 114, 182, 0.22);
+}
+
+.iss-strip-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(244, 114, 182, 0.18);
+}
+.iss-brand { display: flex; align-items: center; gap: 8px; }
+.iss-mini-svg { width: 32px; height: 20px; filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.6)); }
+
+.iss-title-glow {
+  font-size: 1rem; font-weight: 800; letter-spacing: 0.08em;
+  background: linear-gradient(110deg, #fbcfe8 0%, #f472b6 45%, #ffffff 50%, #f472b6 55%, #fbcfe8 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 4.5s linear infinite;
+}
+.iss-subtitle { font-size: 0.77rem; color: var(--muted); }
+
+.iss-strip-bottom {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.85rem;
 }
 .iss-strip-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* GLAVNA MREŽA */
-main {
-  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start;
-}
+main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
 @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
 .card {
@@ -177,22 +173,16 @@ main {
 }
 
 /* RADAR */
-.radar-toolbar {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
-}
-.pill-group {
-  display: inline-flex; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border);
-}
+.radar-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pill-group { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
 .pill-group button { border: none; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; color: var(--muted); }
 .pill-group button.active { background: var(--panel-2); color: #fff; }
 
 .layer-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-.layer-pills button { padding: 5px 8px; font-size: 0.77rem; opacity: 0.65; }
+.layer-pills button { padding: 5px 8px; font-size: 0.77rem; opacity: 0.62; }
 .layer-pills button.active { opacity: 1; }
 
-.radar-tools-row {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
-}
+.radar-tools-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 
 .radar-wrap {
   position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 620px; margin: 0 auto;
@@ -213,7 +203,6 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 }
 .compass-hud.show { display: block; }
 
-/* FULLSCREEN RADAR (Native + iOS CSS Fallback) */
 .radar-card.is-fullscreen,
 .radar-card:fullscreen {
   position: fixed !important; inset: 0 !important; z-index: 999 !important;
@@ -227,9 +216,7 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 .radar-card.is-fullscreen .sun-widget,
 .radar-card:fullscreen .sun-widget { display: none; }
 
-.legend {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; font-size: 0.78rem; color: var(--muted);
-}
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; font-size: 0.78rem; color: var(--muted); }
 .legend-item { display: flex; align-items: center; gap: 5px; }
 .dot-swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .triangle-swatch {
@@ -237,7 +224,7 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
   border-bottom: 9px solid var(--debris); display: inline-block;
 }
 
-/* POLKROŽNI SONČNI INDIKATOR */
+/* SONČNI INDIKATOR */
 .sun-widget {
   margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg);
   border: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
@@ -248,18 +235,34 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 .sun-times strong { color: var(--gold); }
 .sun-status-row { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); gap: 8px; flex-wrap: wrap; }
 
-/* DESNI PANEL IN ZAVIHKI */
+/* DESNI PANEL (VESOLJSKI CENTER + SKRČITEV) */
+.panel-header-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 11px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.side-panel.is-collapsed .panel-header-bar {
+  padding-bottom: 0; margin-bottom: 0; border-bottom: none;
+}
+.side-panel.is-collapsed #panelBody { display: none; }
+
+.panel-title-wrap { display: flex; align-items: center; gap: 8px; }
+.panel-title-glow {
+  font-size: 1.02rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  background: linear-gradient(110deg, #bae6fd 0%, #38bdf8 45%, #ffffff 50%, #38bdf8 55%, #bae6fd 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 6s linear infinite;
+}
+
 .side-tabs {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 14px;
   background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border);
 }
-.side-tabs button {
-  border: none; background: transparent; padding: 7px 5px; border-radius: 7px; font-size: 0.79rem; color: var(--muted);
-}
+.side-tabs button { border: none; background: transparent; padding: 7px 5px; border-radius: 7px; font-size: 0.79rem; color: var(--muted); }
 .side-tabs button.active { background: var(--panel-2); color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 
 .inspector-empty { text-align: center; padding: 12px 6px; }
-.inspector-empty h2 { font-size: 1.12rem; margin-bottom: 8px; }
+.inspector-empty h2 { font-size: 1.1rem; margin-bottom: 8px; }
 .inspector-empty p { color: var(--muted); font-size: 0.87rem; margin-bottom: 14px; }
 
 .quick-list { text-align: left; margin-top: 10px; }
@@ -285,7 +288,7 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 .badge-danger  { background: rgba(248, 113, 113, 0.2); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.55); }
 
 .photo-box {
-  width: 100%; height: 170px; border-radius: 10px; overflow: hidden; background: #070c16;
+  width: 100%; height: 175px; border-radius: 10px; overflow: hidden; background: #070c16;
   border: 1px solid var(--border); margin-bottom: 12px; position: relative;
   display: flex; align-items: center; justify-content: center;
 }
@@ -323,14 +326,11 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 .event-meta { font-size: 0.76rem; color: var(--accent); margin-bottom: 5px; }
 .event-desc { font-size: 0.81rem; color: #cbd5e1; margin-bottom: 8px; }
 
-/* VOYAGER ZEMLJEVID */
 .voyager-map {
-  background: radial-gradient(circle at 8% 50%, rgba(251, 191, 36, 0.16), #040811 58%);
+  background: radial-gradient(circle at 18% 62%, rgba(251, 191, 36, 0.18), #040811 60%);
   border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px;
 }
-.voyager-counter {
-  font-size: 1.15rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums;
-}
+.voyager-counter { font-size: 1.15rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
 
 .footer-note {
   margin-top: 16px; padding-top: 8px; font-size: 0.75rem; color: var(--muted);
