@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.3</title>
+  <title>Orbital Watch v2.4</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.3 · Družinski vesoljski radar</span>
+        <span class="version-tag">v2.4 · Družinski vesoljski radar</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -122,7 +122,7 @@
       </div>
     </section>
 
-    <!-- DESNO: VESOLJSKI CENTER (7 ZAVIHKOV) -->
+    <!-- DESNO: VESOLJSKI CENTER (8 ZAVIHKOV = 4 + 4) -->
     <aside class="card side-panel" id="sidePanel">
       <div class="panel-header-bar" id="panelHeaderBar">
         <div class="panel-title-wrap">
@@ -142,6 +142,7 @@
           <button id="tabVoyager">🛸 Voyager 1</button>
           <button id="tabLaunches">🚀 Izstrelitve</button>
           <button id="tabAlerts">⚠️ Space Alert</button>
+          <button id="tabSolar">☀️ Izbruhi</button>
           <button id="tabNews">🌠 Novičke</button>
         </div>
         <div id="sideContent">
@@ -152,7 +153,7 @@
   </main>
 
   <footer class="footer-note">
-    <span>Podatki: CelesTrak · Launch Library 2 · NASA NeoWs · Voyager JPL · Wikipedia</span>
+    <span>Podatki: CelesTrak · Launch Library 2 · NASA NeoWs · NOAA SWPC · Wikipedia</span>
     <span>Namig: Sredina radarja je zenit (naravnost nad glavo), rob pa obzorje.</span>
   </footer>
 </div>
