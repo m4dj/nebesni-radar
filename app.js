@@ -28,6 +28,8 @@
     simStartRealMs: 0,
     simStartSimMs: 0,
     lastRefreshTs: null,
+    usedStaleBackup: false,
+    isRefreshing: false,
     satellites: [],
     livePositions: [],
     starlinkSummary: null,
@@ -67,7 +69,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.6//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.7//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -162,12 +164,12 @@
     return { azDeg: ((Math.atan2(y, x) * RAD2DEG) % 360 + 360) % 360, elevDeg };
   }
 
-  // === 3. SONČNI INDIKATOR ===
-  function calcSunRiseSet(date, lat, lon, isSunrise) {
+  // === 3. SONČNI INDIKATOR (VZHOD, ZAHOD, MRAK, TEMNA NOČ) ===
+  function calcSunZenithTime(date, lat, lon, isMorning, zenithDeg = 90.833) {
     const startOfYear = new Date(date.getFullYear(), 0, 0);
     const N = Math.floor((date - startOfYear) / 86400000);
     const lngHour = lon / 15;
-    const t = N + ((isSunrise ? 6 : 18) - lngHour) / 24;
+    const t = N + ((isMorning ? 6 : 18) - lngHour) / 24;
     const M = (0.9856 * t) - 3.289;
     let L = M + (1.916 * Math.sin(M * DEG2RAD)) + (0.020 * Math.sin(2 * M * DEG2RAD)) + 282.634;
     L = ((L % 360) + 360) % 360;
@@ -177,9 +179,9 @@
     RA /= 15;
     const sinDec = 0.39782 * Math.sin(L * DEG2RAD);
     const cosDec = Math.cos(Math.asin(sinDec));
-    const cosH = (Math.cos(90.833 * DEG2RAD) - (sinDec * Math.sin(lat * DEG2RAD))) / (cosDec * Math.cos(lat * DEG2RAD));
+    const cosH = (Math.cos(zenithDeg * DEG2RAD) - (sinDec * Math.sin(lat * DEG2RAD))) / (cosDec * Math.cos(lat * DEG2RAD));
     if (cosH > 1 || cosH < -1) return null;
-    let H = isSunrise ? (360 - Math.acos(cosH) * RAD2DEG) : (Math.acos(cosH) * RAD2DEG);
+    let H = isMorning ? (360 - Math.acos(cosH) * RAD2DEG) : (Math.acos(cosH) * RAD2DEG);
     H /= 15;
     const T = H + RA - (0.06571 * t) - 6.622;
     const UT = ((T - lngHour) % 24 + 24) % 24;
@@ -189,29 +191,52 @@
   }
 
   function drawSunArcWidget(now, sunElevDeg) {
-    const rise = calcSunRiseSet(now, state.lat, state.lon, true);
-    const set = calcSunRiseSet(now, state.lat, state.lon, false);
+    const rise = calcSunZenithTime(now, state.lat, state.lon, true, 90.833);
+    const set = calcSunZenithTime(now, state.lat, state.lon, false, 90.833);
+    const satDusk = calcSunZenithTime(now, state.lat, state.lon, false, 95.5);   // Sonce -5.5° (začetek za satelite)
+    const darkNightStart = calcSunZenithTime(now, state.lat, state.lon, false, 102.0); // Sonce -12° (temna noč)
+    const morningRef = now.getHours() >= 12 ? new Date(now.getTime() + 86400000) : now;
+    const darkNightEnd = calcSunZenithTime(morningRef, state.lat, state.lon, true, 102.0);
+
     document.getElementById('sunriseTime').textContent = rise ? formatTime(rise) : '--:--';
     document.getElementById('sunsetTime').textContent = set ? formatTime(set) : '--:--';
+
+    const titleIcon = document.getElementById('sunTitleIcon');
+    if (titleIcon) titleIcon.textContent = sunElevDeg > 0 ? '☀️' : (sunElevDeg > -12 ? '🌆' : '🌙');
+
+    const sunEl = document.getElementById('sunStatus');
+    if (sunElevDeg > 0) {
+      const satTxt = satDusk ? `✨ Sateliti od <strong>${formatTime(satDusk)}</strong>` : '';
+      const darkTxt = darkNightStart ? ` · 🌃 Temna noč od <strong>${formatTime(darkNightStart)}</strong>` : '';
+      sunEl.innerHTML = `☀️ Dan · ${satTxt}${darkTxt}`;
+    } else if (sunElevDeg >= -4) {
+      const satTxt = satDusk ? `✨ Sateliti od <strong>${formatTime(satDusk)}</strong>` : '';
+      const darkTxt = darkNightStart ? ` · 🌃 Temna noč od <strong>${formatTime(darkNightStart)}</strong>` : '';
+      sunEl.innerHTML = `🌅 Zgodnji mrak · ${satTxt}${darkTxt}`;
+    } else if (sunElevDeg >= -12) {
+      const darkTxt = darkNightStart ? `🌃 Temna noč nastopi ob <strong>${formatTime(darkNightStart)}</strong>` : '';
+      sunEl.innerHTML = `🌆 Idealen mrak za satelite! · ${darkTxt}`;
+    } else {
+      const endTxt = darkNightEnd ? ` (traja do <strong>${formatTime(darkNightEnd)}</strong>)` : '';
+      sunEl.innerHTML = `🌃 <strong>Temna noč</strong> – odlično za zvezde in ozvezdja${endTxt}`;
+    }
 
     const c = document.getElementById('sunArcCanvas');
     if (!c) return;
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
 
-    const cx = w / 2, cy = h - 18, r = 68;
-    ctx.font = 'bold 10px system-ui';
-    ctx.fillStyle = sunElevDeg < -4 ? '#38bdf8' : '#fbbf24';
-    ctx.textAlign = 'center';
-    ctx.fillText(sunElevDeg < -4 ? '🌙 ČAS ZA OPAZOVANJE NEBA' : '☀️ ČAS ZA OPAZOVANJE (PODNEVI)', cx, 12);
+    const cx = w / 2, cy = h - 14, r = 68;
 
-    const hGrad = ctx.createLinearGradient(cx - r - 30, cy, cx + r + 30, cy);
+    // Linija obzorja s prelivom
+    const hGrad = ctx.createLinearGradient(cx - r - 34, cy, cx + r + 34, cy);
     hGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.5)');
+    hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.52)');
     hGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.strokeStyle = hGrad; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(cx - r - 30, cy); ctx.lineTo(cx + r + 30, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r - 34, cy); ctx.lineTo(cx + r + 34, cy); ctx.stroke();
 
+    // Zlati polkrožni lok
     const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
     arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
     arcGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.85)');
@@ -445,7 +470,7 @@
     return `čez ${Math.floor(hrs / 24)} dni`;
   }
 
-  // === 9. CELESTRAK NALAGANJE ===
+  // === 9. CELESTRAK NALAGANJE (POPRAVLJENA URA OSVEŽITVE) ===
   async function fetchCelesTrakGroup(group, forceFresh = false) {
     const cacheKey = `celestrak_v3_${group}`;
     let staleBackup = null;
@@ -454,14 +479,16 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.data)) {
-          if (!forceFresh && Date.now() - parsed.ts < CACHE_MAX_AGE_MS) return { records: parsed.data, cachedAt: parsed.ts };
-          staleBackup = { records: parsed.data, cachedAt: parsed.ts };
+          if (!forceFresh && Date.now() - parsed.ts < CACHE_MAX_AGE_MS) {
+            return { records: parsed.data, cachedAt: parsed.ts, stale: false };
+          }
+          staleBackup = { records: parsed.data, cachedAt: parsed.ts, stale: true };
         }
       }
     } catch (_) {}
 
     try {
-      const resp = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`);
+      const resp = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`, { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       let records = await resp.json();
       if (group === 'starlink') {
@@ -472,7 +499,7 @@
       }
       const ts = Date.now();
       try { localStorage.setItem(cacheKey, JSON.stringify({ ts, data: records })); } catch (_) {}
-      return { records, cachedAt: ts };
+      return { records, cachedAt: ts, stale: false };
     } catch (err) {
       if (staleBackup) return staleBackup;
       throw err;
@@ -481,10 +508,16 @@
 
   function updateRefreshHeader() {
     const el = document.getElementById('refreshInfo');
+    if (state.isRefreshing) {
+      el.textContent = '🔄 Posodabljam podatke s strežnika...';
+      return;
+    }
     if (!state.lastRefreshTs) return;
     const last = new Date(state.lastRefreshTs);
     const next = new Date(state.lastRefreshTs + CACHE_MAX_AGE_MS);
-    el.textContent = `🔄 Osveženo: ${formatTime(last)} · Naslednja: ${formatTime(next)}`;
+    el.textContent = state.usedStaleBackup
+      ? `⚠️ Shranjeno: ${formatTime(last)} (strežnik zaseden)`
+      : `🔄 Osveženo: ${formatTime(last)} · Naslednja: ${formatTime(next)}`;
   }
 
   async function ensureSatelliteJs() {
@@ -499,9 +532,20 @@
   }
 
   async function loadAllLayers(forceFresh = false) {
-    document.getElementById('countBadge').textContent = 'Nalagam sloje...';
+    if (state.isRefreshing) return;
+    state.isRefreshing = true;
+    const btn = document.getElementById('refreshDataBtn');
+    if (btn) btn.disabled = true;
+    updateRefreshHeader();
+    if (!state.satellites.length) document.getElementById('countBadge').textContent = 'Nalagam sloje...';
+
     const ok = await ensureSatelliteJs();
-    if (!ok) { document.getElementById('countBadge').textContent = 'Napaka knjižnice'; return; }
+    if (!ok) {
+      state.isRefreshing = false;
+      if (btn) btn.disabled = false;
+      document.getElementById('countBadge').textContent = 'Napaka knjižnice';
+      return;
+    }
 
     try {
       const results = await Promise.allSettled([
@@ -512,13 +556,21 @@
       ]);
 
       const mapById = new Map();
-      let oldestTs = Date.now();
+      let freshCount = 0;
+      let newestFreshTs = 0;
+      let fallbackTs = 0;
       const groupTags = ['stations', 'visual', 'weather', 'starlink'];
 
       results.forEach((res, idx) => {
         if (res.status !== 'fulfilled') return;
-        const { records, cachedAt } = res.value;
-        if (cachedAt && cachedAt < oldestTs) oldestTs = cachedAt;
+        const { records, cachedAt, stale } = res.value;
+        if (!stale) {
+          freshCount++;
+          if (cachedAt > newestFreshTs) newestFreshTs = cachedAt;
+        } else if (cachedAt > fallbackTs) {
+          fallbackTs = cachedAt;
+        }
+
         const srcTag = groupTags[idx];
         const maxTake = srcTag === 'starlink' ? 120 : 140;
         for (const omm of records.slice(0, maxTake)) {
@@ -536,13 +588,19 @@
 
       state.satellites = Array.from(mapById.values());
       state.issSat = state.satellites.find(s => s.name.toUpperCase().includes('ISS (ZARYA)') || s.id === '25544') || null;
-      state.lastRefreshTs = oldestTs;
-      updateRefreshHeader();
+      state.usedStaleBackup = freshCount === 0;
+      state.lastRefreshTs = freshCount > 0 ? newestFreshTs : (fallbackTs || Date.now());
+      state.passesCache.clear();
+      state.issNextPass = null;
       updateIssTopStrip();
       recomputePositions();
       if (state.activeTab) renderSidePanel();
     } catch (_) {
       document.getElementById('countBadge').textContent = 'Napaka povezave';
+    } finally {
+      state.isRefreshing = false;
+      if (btn) btn.disabled = false;
+      updateRefreshHeader();
     }
   }
 
@@ -639,12 +697,6 @@
     const isDarkForViewing = sunLook.elevDeg < -4.0;
 
     drawSunArcWidget(now, sunLook.elevDeg);
-
-    const sunEl = document.getElementById('sunStatus');
-    if (sunLook.elevDeg > 0) sunEl.textContent = `☀️ Dan (Sonce ${sunLook.elevDeg.toFixed(0)}°)`;
-    else if (sunLook.elevDeg >= -4) sunEl.textContent = `🌅 Zgodnji mrak (${sunLook.elevDeg.toFixed(1)}°)`;
-    else if (sunLook.elevDeg >= -12) sunEl.textContent = `🌆 Mrak – idealno za satelite!`;
-    else sunEl.textContent = `🌌 Temna noč (${sunLook.elevDeg.toFixed(1)}°)`;
 
     document.getElementById('clockStatus').textContent =
       (state.simSpeed > 1 ? `⏩ ${state.simSpeed}× · ` : '') + now.toLocaleTimeString('sl-SI');
@@ -1180,22 +1232,35 @@
         return b.elevDeg - a.elevDeg;
       }).slice(0, 6);
 
+      const issIconSvg = `<svg class="iss-mini-svg" style="width:24px; height:15px;" viewBox="0 0 36 22" fill="none" aria-hidden="true"><line x1="2" y1="11" x2="34" y2="11" stroke="#f472b6" stroke-width="2.2"/><rect x="4" y="3" width="4" height="16" rx="1" fill="#fbcfe8"/><rect x="10" y="5" width="3" height="12" rx="1" fill="#f9a8d4"/><rect x="23" y="5" width="3" height="12" rx="1" fill="#f9a8d4"/><rect x="28" y="3" width="4" height="16" rx="1" fill="#fbcfe8"/><rect x="15.5" y="7" width="5" height="8" rx="1.5" fill="#f472b6"/></svg>`;
+      const listTitle = state.filterMode === 'visible'
+        ? `✨ Vidni s prostim očesom zdaj (${sorted.length})`
+        : `🛰️ Trenutno najvišje nad tabo (${sorted.length})`;
+      const listHint = state.filterMode === 'visible'
+        ? 'Ti objekti so prav zdaj obsijani s Soncem – stopi ven in poglej v navedeno smer!'
+        : '✨ = sveti zdaj na nebu · ☀️ = obsijan podnevi · 🌑 = v senci Zemlje (nad tabo, a neviden)';
+
       box.innerHTML = `
         <div class="inspector-empty">
           <div style="font-size:2.1rem; margin-bottom:6px;">🔭</div>
           <h2>Kaj se premika po nebu?</h2>
           <p>Klikni na ikono na radarju za podrobnosti, sliko in napoved prehodov. Vklopi <strong>⏩ 20×</strong>, da takoj vidiš gibanje!</p>
-          ${state.issSat ? `<button class="active-pink" id="jumpIssBtn" style="margin-bottom:10px;">🚀 Poglej Vesoljsko postajo (ISS)</button>` : ''}
+          ${state.issSat ? `<button class="active-pink btn-iss-jump" id="jumpIssBtn">${issIconSvg}<span>Poglej Vesoljsko postajo (ISS)</span></button>` : ''}
           <div class="quick-list">
-            <div class="quick-list-title">Trenutno najvišje nad tabo (${sorted.length})</div>
+            <div class="quick-list-title">${listTitle}</div>
+            <div class="quick-list-hint">${listHint}</div>
             ${sorted.length === 0
               ? `<p style="font-size:0.84rem; color:var(--muted);">${state.satellites.length ? 'S tem filtrom ni vidnega objekta. Preklopi na "🛰️ Vsi".' : 'Nalagam orbite...'}</p>`
-              : sorted.map(s => `
-                <button class="quick-item" data-satid="${s.id}">
-                  <span>${s.info.emoji} <strong>${s.name}</strong></span>
-                  <span style="font-size:0.78rem; color:var(--muted);">${azimuthToCompass(s.azDeg)} · ${s.elevDeg.toFixed(1)}°</span>
-                </button>
-              `).join('')}
+              : sorted.map(s => {
+                const dir = azimuthToCompass(s.azDeg);
+                const visIcon = s.nakedEyeNow ? '✨' : (s.sunlit ? '☀️' : '🌑');
+                return `
+                  <button class="quick-item" data-satid="${s.id}">
+                    <span>${s.info.emoji} <strong>${s.name}</strong></span>
+                    <span style="font-size:0.76rem; color:var(--muted); text-align:right;">${visIcon} Poglej proti ${compassFullName(dir)} (${dir}) · ${s.elevDeg.toFixed(1)}°</span>
+                  </button>
+                `;
+              }).join('')}
           </div>
         </div>
       `;
@@ -1540,16 +1605,13 @@
         </div>
         <span class="badge ${moon.illum >= 85 ? 'badge-visible' : 'badge-sunlit'}">${moon.illum}% osvetljena</span>
       </div>
-
       <div class="photo-box" id="moonPhotoBox">
         <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Lune...</span>
       </div>
-
       <div class="kid-box">
         <strong>Naša najbližja vesoljska soseda</strong>
         Luna nima svoje svetlobe – sveti zato, ker kot velikansko ogledalo odbija sončno svetlobo. Povzroča plimo in oseko v oceanih ter je edino vesoljsko telo poleg Zemlje, po katerem so hodili ljudje!
       </div>
-
       <div class="did-you-know">
         <div class="dyk-top">
           <span class="dyk-label">💡 Ali ste vedeli?</span>
@@ -1558,7 +1620,6 @@
         <div class="dyk-q" id="moonFactQ">${fact.q}</div>
         <div class="dyk-a" id="moonFactA">${fact.a}</div>
       </div>
-
       <div class="metrics">
         <div class="metric">
           <div class="metric-label">Oddaljenost zdaj</div>
@@ -1581,7 +1642,6 @@
           <div class="metric-hint">Cel cikel traja 29,5 dni</div>
         </div>
       </div>
-
       <div class="passes-box">
         <div class="passes-title" style="display:flex; justify-content:space-between; align-items:center;">
           <span>🌑 Naslednji mrki (vidni v Sloveniji)</span>
@@ -1859,6 +1919,10 @@
     if (state.computeTimer) clearInterval(state.computeTimer);
     state.computeTimer = setInterval(() => {
       recomputePositions();
+      // Samodejno osveži orbite v ozadju na 2 uri, če ostane stran odprta
+      if (state.lastRefreshTs && !state.isRefreshing && Date.now() - state.lastRefreshTs >= CACHE_MAX_AGE_MS && state.simSpeed === 1) {
+        loadAllLayers(true);
+      }
       if (state.activeTab === 'voyager' && state.panelOpen) {
         const v = getVoyager1LiveStats();
         const ek = document.getElementById('voyEarthKm'), es = document.getElementById('voyEarthSub');
