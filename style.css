@@ -25,10 +25,11 @@ body {
 
 .app-shell { max-width: 1280px; margin: 0 auto; padding: 14px 18px 28px; }
 
+/* GLAVA: Naslov višje proti robu + bolj odkrita ISS slika */
 .hero-header {
   position: relative; overflow: hidden; display: flex; flex-wrap: wrap;
-  align-items: center; justify-content: space-between; gap: 14px;
-  padding: 18px 22px; border-radius: 16px;
+  align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 12px 22px 16px; border-radius: 16px;
   border: 1px solid rgba(56, 189, 248, 0.35);
   background: linear-gradient(125deg, rgba(14, 26, 48, 0.96) 0%, rgba(8, 14, 26, 0.98) 100%);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 189, 248, 0.06);
@@ -36,16 +37,16 @@ body {
 }
 
 .hero-bg-photo {
-  position: absolute; top: -12px; right: 12%; width: 280px; height: 135px;
+  position: absolute; top: -4px; right: 6%; width: 310px; height: 145px;
   pointer-events: none; opacity: 0; transition: opacity 0.8s ease;
-  -webkit-mask-image: radial-gradient(ellipse at 55% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0) 74%);
-  mask-image: radial-gradient(ellipse at 55% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0) 74%);
+  -webkit-mask-image: radial-gradient(ellipse at 62% 50%, rgba(0,0,0,0.98) 25%, rgba(0,0,0,0) 76%);
+  mask-image: radial-gradient(ellipse at 62% 50%, rgba(0,0,0,0.98) 25%, rgba(0,0,0,0) 76%);
 }
-.hero-bg-photo.loaded { opacity: 0.34; }
+.hero-bg-photo.loaded { opacity: 0.44; }
 .hero-bg-photo img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.25) contrast(1.1); }
-@media (max-width: 680px) { .hero-bg-photo { right: -20px; width: 210px; opacity: 0.25; } }
+@media (max-width: 680px) { .hero-bg-photo { right: -16px; width: 225px; } .hero-bg-photo.loaded { opacity: 0.36; } }
 
-.hero-left { position: relative; z-index: 2; }
+.hero-left { position: relative; z-index: 2; padding-top: 1px; }
 .brand-row { display: flex; align-items: center; gap: 10px; }
 .live-dot {
   width: 10px; height: 10px; border-radius: 50%; background: var(--green);
@@ -54,18 +55,18 @@ body {
 @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 .shimmer-title {
-  font-size: 1.48rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 1.46rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.15;
   background: linear-gradient(110deg, #e6eefc 0%, #e6eefc 38%, #ffffff 48%, #7dd3fc 52%, #e6eefc 62%, #e6eefc 100%);
   background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: titleShimmer 5.5s linear infinite;
 }
 @keyframes titleShimmer { 0% { background-position: 180% 0; } 100% { background-position: -80% 0; } }
 
-.sub-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 5px; font-size: 0.76rem; color: var(--muted); }
+.sub-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.76rem; color: var(--muted); }
 .version-tag { color: rgba(136, 158, 194, 0.88); background: rgba(255, 255, 255, 0.04); padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); }
 .refresh-tag { color: var(--muted); }
 
-.controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; align-self: center; }
 
 button {
   background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
@@ -107,7 +108,7 @@ button.active-gold { background: rgba(251, 191, 36, 0.2); border-color: var(--go
   margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px solid rgba(244, 114, 182, 0.18);
 }
 .iss-brand { display: flex; align-items: center; gap: 8px; }
-.iss-mini-svg { width: 32px; height: 20px; filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.6)); }
+.iss-mini-svg { width: 32px; height: 20px; filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.6)); flex-shrink: 0; }
 .iss-title-glow {
   font-size: 1rem; font-weight: 800; letter-spacing: 0.08em;
   background: linear-gradient(110deg, #fbcfe8 0%, #f472b6 45%, #ffffff 50%, #f472b6 55%, #fbcfe8 100%);
@@ -195,23 +196,35 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
   border-bottom: 9px solid var(--debris); display: inline-block;
 }
 
+/* SONČNI INDIKATOR Z NOVO ZGORNJO VRSTICO (NASLOV LEVO, URA DESNO) */
 .sun-widget {
-  margin-top: 12px; padding: 12px 14px; border-radius: 12px;
-  background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.08), rgba(5, 9, 18, 0.96) 72%);
+  margin-top: 12px; padding: 11px 14px 12px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.08), rgba(5, 9, 18, 0.96) 74%);
   border: 1px solid rgba(251, 191, 36, 0.26);
   box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.04);
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
 }
+.sun-widget-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 6px; border-bottom: 1px solid rgba(251, 191, 36, 0.14);
+}
+.sun-widget-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 800; letter-spacing: 0.05em; color: var(--gold);
+}
+.sun-widget-clock {
+  font-size: 0.84rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums;
+  padding: 2px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+}
 .sun-arc-wrap { display: flex; justify-content: center; width: 100%; }
-.sun-details { width: 100%; max-width: 360px; }
+.sun-details { width: 100%; max-width: 380px; }
 .sun-times {
   display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted);
   padding: 4px 10px; border-radius: 8px; background: rgba(17, 28, 51, 0.55); border: 1px solid rgba(31, 48, 80, 0.7);
   margin-bottom: 6px;
 }
 .sun-times strong { color: var(--gold); }
-.sun-status-row { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 0.8rem; color: #cbd5e1; flex-wrap: wrap; }
-#clockStatus { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sun-status-row { display: flex; justify-content: center; align-items: center; font-size: 0.81rem; color: #cbd5e1; }
 
 .panel-header-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -260,10 +273,16 @@ canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; bor
 .inspector-empty h2 { font-size: 1.1rem; margin-bottom: 8px; }
 .inspector-empty p { color: var(--muted); font-size: 0.87rem; margin-bottom: 14px; }
 
+.btn-iss-jump {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  margin-bottom: 10px;
+}
+
 .quick-list { text-align: left; margin-top: 10px; }
-.quick-list-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; }
+.quick-list-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+.quick-list-hint { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; }
 .quick-item {
-  width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px;
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px;
   margin-bottom: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; text-align: left;
 }
 .quick-item:hover { border-color: var(--accent); background: var(--panel-2); }
