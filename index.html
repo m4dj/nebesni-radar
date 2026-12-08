@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.6</title>
+  <title>Orbital Watch v2.7</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=2.6" />
+  <link rel="stylesheet" href="style.css?v=2.7" />
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.6 · Družinski vesoljski radar</span>
+        <span class="version-tag">v2.7 · Družinski vesoljski radar</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -120,8 +120,15 @@
 
       <!-- SREDINSKI MODEREN SONČNI INDIKATOR -->
       <div class="sun-widget">
+        <div class="sun-widget-top">
+          <div class="sun-widget-title">
+            <span id="sunTitleIcon">🌙</span>
+            <span>ČAS ZA OPAZOVANJE</span>
+          </div>
+          <div id="clockStatus" class="sun-widget-clock">--:--:--</div>
+        </div>
         <div class="sun-arc-wrap">
-          <canvas id="sunArcCanvas" width="300" height="106"></canvas>
+          <canvas id="sunArcCanvas" width="300" height="92"></canvas>
         </div>
         <div class="sun-details">
           <div class="sun-times">
@@ -129,8 +136,7 @@
             <span>🌇 Zahod: <strong id="sunsetTime">--:--</strong></span>
           </div>
           <div class="sun-status-row">
-            <span id="sunStatus">☀️ Izračunavam položaj Sonca...</span>
-            <span id="clockStatus">--:--:--</span>
+            <span id="sunStatus">Izračunavam temno noč...</span>
           </div>
         </div>
       </div>
@@ -210,6 +216,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=2.6"></script>
+<script src="app.js?v=2.7"></script>
 </body>
 </html>
