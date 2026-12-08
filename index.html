@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.5</title>
+  <title>Orbital Watch v2.6</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=2.5" />
+  <link rel="stylesheet" href="style.css?v=2.6" />
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.5 · Družinski vesoljski radar</span>
+        <span class="version-tag">v2.6 · Družinski vesoljski radar</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -64,8 +64,23 @@
 
   <!-- GLAVNA VSEBINA -->
   <main>
-    <!-- LEVO: RADAR -->
+    <!-- LEVO: SPACE RADAR -->
     <section class="card radar-card" id="radarCard">
+      <div class="radar-header-bar">
+        <div class="radar-brand">
+          <svg class="radar-mini-svg" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+            <path d="M5 12L23 4.5L25.5 10L7.5 17.5L5 12Z" fill="#f472b6" fill-opacity="0.28" stroke="#f472b6" stroke-width="1.6" stroke-linejoin="round"/>
+            <line x1="23" y1="4.5" x2="26.5" y2="3" stroke="#fbcfe8" stroke-width="2" stroke-linecap="round"/>
+            <line x1="15.5" y1="14" x2="11" y2="21.5" stroke="#f9a8d4" stroke-width="1.7" stroke-linecap="round"/>
+            <line x1="15.5" y1="14" x2="20" y2="21.5" stroke="#f9a8d4" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="15.5" cy="14" r="1.8" fill="#fbcfe8"/>
+          </svg>
+          <h2 class="radar-title-glow">Space Radar</h2>
+          <span class="radar-subtitle">Pogled v nebo</span>
+        </div>
+        <span id="countBadge" class="radar-count-pill">Nalagam...</span>
+      </div>
+
       <div class="radar-toolbar">
         <div class="pill-group">
           <button id="modeVisible" class="layer-btn" title="Samo objekti, ki se jih zdaj vidi s prostim očesom">✨ Vidni</button>
@@ -87,7 +102,6 @@
           <button id="issPingBtn" class="btn-sm" title="Zvočni signal ob preletu ISS">🔔 ISS Ping</button>
           <button id="speedBtn" class="btn-sm" title="Pospeši čas za 20x">⏩ 20×</button>
         </div>
-        <span id="countBadge" style="font-size:0.8rem; color:var(--muted);">Nalagam...</span>
       </div>
 
       <div class="radar-wrap">
@@ -196,6 +210,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=2.5"></script>
+<script src="app.js?v=2.6"></script>
 </body>
 </html>
