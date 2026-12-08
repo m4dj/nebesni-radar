@@ -15,7 +15,7 @@
     layers: { stations: true, sat: true, starlink: true, debris: true },
     showStars: true,
     panelOpen: true,
-    activeTab: 'object', // 'object' | 'iss' | 'starlink' | 'voyager' | 'launches' | 'alerts' | 'news' | null
+    activeTab: 'object',
     skyMirror: true,
     compassOn: false,
     compassHeading: 0,
@@ -34,7 +34,9 @@
     starlinkAllRecords: null,
     launchesCache: null,
     neoCache: null,
+    solarCache: null,
     voyagerFactIdx: Math.floor(Math.random() * 10),
+    solarFactIdx: Math.floor(Math.random() * 8),
     selectedId: null,
     hoveredId: null,
     selectedTrail: [],
@@ -64,7 +66,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.3//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.4//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -257,7 +259,7 @@
     }
   }
 
-  // === 4. LUNA, NOVIČKE IN VOYAGER ZANIMIVOSTI ===
+  // === 4. ZANIMIVOSTI ZA OTROKE (VOYAGER + SONCE) ===
   const VOYAGER_FACTS = [
     { q: 'Kaj Voyager 1 nosi za vesoljce na svoji "Zlati plošči"?', a: 'Pozdrave v 55 jezikih (tudi glasbo Bacha, Mozarta in Chucka Berryja), zvoke kitov, dežja, otroškega smeha ter zemljevid, kako najti Zemljo!' },
     { q: 'Zakaj ima Voyager 1 ugasnjeno kamero?', a: 'Da prihrani dragoceno elektriko! Njegova zadnja slika je bila slavna "Bleda modra pika" leta 1990 – fotografija Zemlje z razdalje 6 milijard km.' },
@@ -269,6 +271,17 @@
     { q: 'Kako hitro bi letelo potniško letalo do tja?', a: 'Potniško letalo pri 900 km/h bi za pot do mesta, kjer je zdaj Voyager 1, potrebovalo več kot 3.200 let neprekinjenega leta!' },
     { q: 'Kaj bo naslednja stvar, ki jo bo srečal?', a: 'Približno čez 300 let bo vstopil v Oortov oblak (velikanski oblak ledenih kometov okrog Osončja), za prehod skozenj pa bo potreboval 30.000 let.' },
     { q: 'Zakaj so leta 1977 izstrelili dva Voyagerja (1 in 2)?', a: 'Ker so bili Jupiter, Saturn, Uran in Neptun poravnani v redkem položaju, ki se zgodi le enkrat na 176 let – to je omogočilo "vesoljsko fračo" od planeta do planeta.' }
+  ];
+
+  const SOLAR_FACTS = [
+    { q: 'Zakaj na nebu včasih nastane čarobni severni sij (aurora)?', a: 'Ko sončni izbruh pošlje proti Zemlji oblak nabitih delcev, jih naše magnetno polje usmeri proti polom, tam pa trčijo v zrak in zasijejo zeleno, vijolično ali rdeče!' },
+    { q: 'Koliko Zemelj bi spravili v eno samo Sonce?', a: 'Sonce je tako ogromno, da bi v njegovo notranjost spravili približno 1,3 milijona planetov velikosti Zemlje!' },
+    { q: 'Ali nas sončni izbruh lahko opeče?', a: 'Ne! Naše ozračje in magnetni ščit Zemlje nas popolnoma zavarujeta. Močni izbruhi lahko zmotijo le satelite, GPS ali radijske zveze.' },
+    { q: 'Koliko časa potuje svetloba izbruha do Zemlje?', a: 'Svetloba in rentgenski žarki izbruha (solar flare) priletijo v 8 minutah in 20 sekundah. Oblak plazme (CME), ki sproži severni sij, pa potuje 1 do 3 dni!' },
+    { q: 'Kakšne barve je Sonce v resnici?', a: 'Če bi ga pogledali iz vesoljske postaje ISS, je Sonce snežno belo! Rumeno ali oranžno se nam zdi le zato, ker Zemljina atmosfera razprši modro svetlobo.' },
+    { q: 'Kaj so temne "sončne pege"?', a: 'To so nekoliko hladnejša območja na Soncu, kjer so magnetne silnice močno zavozlane kot gumica. Prav tam se najpogosteje zgodijo sončni izbruhi!' },
+    { q: 'Kako vroča je atmosfera Sonca v primerjavi z njegovim površjem?', a: 'Velika vesoljska uganka: površje Sonca ima ~5.500 °C, zunanja atmosfera (korona) okrog njega pa je še bolj vroča – kar več milijonov stopinj!' },
+    { q: 'Kaj pomenijo črke A, B, C, M, X pri izbruhih?', a: 'To je lestvica moči: A in B sta šibka, C je majhen, M je srednji, X pa najmočnejši! Vsaka naslednja črka je kar 10-krat močnejša od prejšnje.' }
   ];
 
   function getMoonPhaseInfo(date) {
@@ -712,7 +725,6 @@
     return passes;
   }
 
-  // Podpira tako Wikipedijo kot direktne datoteke iz Wikimedia Commons ("File:...")
   async function fetchWikiPhoto(query) {
     if (state.photoCache.has(query)) return state.photoCache.get(query);
     try {
@@ -928,7 +940,7 @@
     requestAnimationFrame(drawRadar);
   }
 
-  // === 12. VESOLJSKI CENTER (7 SLOJNIH ZAVIHKOV) ===
+  // === 12. VESOLJSKI CENTER (8 ZAVIHKOV) ===
   function syncPanelCollapse() {
     const panel = document.getElementById('sidePanel');
     const btn = document.getElementById('panelToggleBtn');
@@ -940,7 +952,8 @@
   function syncTabButtons() {
     const map = {
       object: 'tabObject', iss: 'tabIss', starlink: 'tabStarlink',
-      voyager: 'tabVoyager', launches: 'tabLaunches', alerts: 'tabAlerts', news: 'tabNews'
+      voyager: 'tabVoyager', launches: 'tabLaunches', alerts: 'tabAlerts',
+      solar: 'tabSolar', news: 'tabNews'
     };
     Object.entries(map).forEach(([k, id]) => {
       document.getElementById(id).classList.toggle('active', k === state.activeTab);
@@ -954,7 +967,6 @@
       syncPanelCollapse();
     }
 
-    // Posebna logika za Objekt: če gledamo izbran satelit, naj klik vrne na seznam!
     if (!forceOpen && tab === 'object' && state.activeTab === 'object' && state.selectedId) {
       state.selectedId = null;
       state.selectedTrail = [];
@@ -962,7 +974,6 @@
       return;
     }
 
-    // Sicer ponovni klik na že odprt zavihek skrije vsebino (kot sloj)
     if (!forceOpen && state.activeTab === tab) {
       state.activeTab = null;
       syncTabButtons();
@@ -989,6 +1000,7 @@
     else if (state.activeTab === 'voyager') renderVoyagerTab();
     else if (state.activeTab === 'launches') renderLaunchesTab();
     else if (state.activeTab === 'alerts') renderAlertsTab();
+    else if (state.activeTab === 'solar') renderSolarTab();
     else if (state.activeTab === 'news') renderNewsTab();
     else renderObjectTab();
   }
@@ -1341,6 +1353,170 @@
     }
   }
 
+  // === ZAVIHEK: SONČNI IZBRUHI (NOAA SWPC + NASA SDO) ===
+  function fluxToFlareClass(flux) {
+    if (!flux || flux <= 0) return 'Miren';
+    if (flux < 1e-7) return `A${(flux / 1e-8).toFixed(1)}`;
+    if (flux < 1e-6) return `B${(flux / 1e-7).toFixed(1)}`;
+    if (flux < 1e-5) return `C${(flux / 1e-6).toFixed(1)}`;
+    if (flux < 1e-4) return `M${(flux / 1e-5).toFixed(1)}`;
+    return `X${(flux / 1e-4).toFixed(1)}`;
+  }
+
+  async function fetchSolarLive() {
+    if (state.solarCache && Date.now() - state.solarCache.ts < 15 * 60 * 1000) {
+      return state.solarCache.data;
+    }
+    const [windRes, scaleRes, xrayRes] = await Promise.allSettled([
+      fetch('https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json').then(r => r.json()),
+      fetch('https://services.swpc.noaa.gov/products/noaa-scales.json').then(r => r.json()),
+      fetch('https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json').then(r => r.json())
+    ]);
+
+    let windKms = null;
+    if (windRes.status === 'fulfilled' && windRes.value?.WindSpeed) {
+      windKms = Number(windRes.value.WindSpeed);
+    }
+
+    let gScale = 0, rScale = 0;
+    if (scaleRes.status === 'fulfilled' && scaleRes.value?.['0']) {
+      gScale = Number(scaleRes.value['0'].G?.Scale || 0);
+      rScale = Number(scaleRes.value['0'].R?.Scale || 0);
+    }
+
+    let maxFlareLabel = 'Ni podatka', maxFlux = 0;
+    if (xrayRes.status === 'fulfilled' && Array.isArray(xrayRes.value)) {
+      for (const row of xrayRes.value) {
+        if (row.energy === '0.1-0.8nm' && row.flux > maxFlux) maxFlux = row.flux;
+      }
+      if (maxFlux > 0) maxFlareLabel = fluxToFlareClass(maxFlux);
+    }
+
+    const out = { windKms, gScale, rScale, maxFlareLabel, maxFlux };
+    state.solarCache = { ts: Date.now(), data: out };
+    return out;
+  }
+
+  async function renderSolarTab() {
+    const box = document.getElementById('sideContent');
+    state.solarFactIdx = (state.solarFactIdx + 1) % SOLAR_FACTS.length;
+    const fact = SOLAR_FACTS[state.solarFactIdx];
+
+    box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">☀️ Merim sončni veter in izbruhe v živo (NASA / NOAA)...</div>`;
+    const solar = await fetchSolarLive().catch(() => ({ windKms: null, gScale: 0, rScale: 0, maxFlareLabel: 'B/C', maxFlux: 0 }));
+    if (state.activeTab !== 'solar') return;
+
+    let alertBadge = `<span class="badge badge-hot">🟢 Mirno</span>`;
+    let alertHtml = `<div class="info-block" style="border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.06);"><strong style="color:var(--green);">🟢 Sonce je danes mirno</strong><p style="font-size:0.81rem; color:#cbd5e1; margin-top:2px;">Ni močnejših sončnih neviht – sateliti in GPS delujejo brez motenj.</p></div>`;
+
+    if (solar.gScale >= 3) {
+      alertBadge = `<span class="badge badge-danger">🚨 Nevihta G${solar.gScale}!</span>`;
+      alertHtml = `<div class="info-block" style="border-color:rgba(248,113,113,0.55); background:rgba(248,113,113,0.12);"><strong style="color:var(--danger);">🚨 MOČNA SONČNA NEVIHTA (G${solar.gScale})!</strong><p style="font-size:0.81rem; color:#fecaca; margin-top:2px;">Če bo ponoči jasno nebo, poglej proti severu – obstaja možnost za severni sij tudi v Sloveniji!</p></div>`;
+    } else if (solar.gScale >= 1 || solar.rScale >= 1 || solar.maxFlux >= 1e-5) {
+      alertBadge = `<span class="badge badge-visible">⚡ Povečana aktivnost</span>`;
+      alertHtml = `<div class="info-block" style="border-color:rgba(251,191,36,0.45); background:rgba(251,191,36,0.08);"><strong style="color:var(--gold);">⚡ Sonce je bolj živahno!</strong><p style="font-size:0.81rem; color:#fde68a; margin-top:2px;">Zaznan močnejši izbruh (${solar.maxFlareLabel}) ali blaga magnetna nevihta (G${solar.gScale}).</p></div>`;
+    }
+
+    const windSpeedText = solar.windKms ? `${solar.windKms} km/s` : '~400 km/s';
+    const windKmhText = solar.windKms ? `Pribl. ${(solar.windKms * 3600 / 1e6).toFixed(2)} mio km/h` : '~1,4 mio km/h';
+
+    box.innerHTML = `
+      <div class="sat-header">
+        <div>
+          <div class="sat-title">☀️ Sonce &amp; Izbruhi</div>
+          <div class="sat-sub">Vesoljsko vreme v živo · NASA SDO &amp; NOAA</div>
+        </div>
+        ${alertBadge}
+      </div>
+
+      <div class="photo-box" id="solarPhotoBox">
+        <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.jpg" id="sdoLiveImg" alt="Sonce v živo" />
+        <span class="photo-caption">NASA SDO: Sonce v živo (304 Å)</span>
+      </div>
+
+      ${alertHtml}
+
+      <div class="kid-box">
+        <strong>Kaj je sončni izbruh (Solar Flare)?</strong>
+        Naše Sonce ni mirna ognjena krogla, ampak velikanski magnetni kotel. Ko se magnetne silnice na njem pretrgajo, sprostijo ogromen blisk energije in včasih izstrelijo vroč oblak delcev proti Zemlji!
+      </div>
+
+      <div class="did-you-know">
+        <div class="dyk-top">
+          <span class="dyk-label">💡 Ali ste vedeli?</span>
+          <button type="button" class="btn-xs" id="nextSolarFactBtn">🎲 Novo vprašanje</button>
+        </div>
+        <div class="dyk-q" id="solarFactQ">${fact.q}</div>
+        <div class="dyk-a" id="solarFactA">${fact.a}</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Oddaljenost od Zemlje</div>
+          <div class="metric-val">149,6 mio km</div>
+          <div class="metric-hint">Svetloba potuje 8 min 20 s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Temperatura Sonca</div>
+          <div class="metric-val">~5.500 °C</div>
+          <div class="metric-hint">V jedru kar 15 milijonov °C!</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Sončni veter (v živo)</div>
+          <div class="metric-val">${windSpeedText}</div>
+          <div class="metric-hint">${windKmhText} (izbruh do 3.000 km/s)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Najmočnejši izbruh (24h)</div>
+          <div class="metric-val">${solar.maxFlareLabel}</div>
+          <div class="metric-hint">Lestvica: A, B, C, M, X (najmočnejši)</div>
+        </div>
+      </div>
+
+      <div class="passes-box">
+        <div class="passes-title">🔥 Največji pretekli sončni dogodki</div>
+        <div class="pass-row">
+          <div>
+            <strong>19. januar 2026 · Izbruh X1.9 &amp; G4 nevihta</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Močan izbruh je sprožil čudovit rdeč in zelen severni sij, ki smo ga videli tudi nad Slovenijo!</div>
+          </div>
+        </div>
+        <div class="pass-row">
+          <div>
+            <strong>10. maj 2024 · Zgodovinska supernevihta G5</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Najmočnejša sončna nevihta v 20 letih – severni sij je zasijal nad vso Slovenijo, Italijo in celo Mehiko.</div>
+          </div>
+        </div>
+        <div class="pass-row">
+          <div>
+            <strong>1859 · Carringtonov dogodek (rekorder)</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Najmočnejša zabeležena sončna nevihta v zgodovini: v telegrafih so švigale iskre, severni sij pa se je videl celo na Karibih.</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Rezervna slika iz Wikimedia Commons, če bi NASA SDO strežnik počival
+    const sdoImg = document.getElementById('sdoLiveImg');
+    if (sdoImg) {
+      sdoImg.onerror = () => {
+        fetchWikiPhoto('File:Magnificent_CME_Erupts_on_the_Sun_-_August_31.jpg').then(photo => {
+          const pBox = document.getElementById('solarPhotoBox');
+          if (photo && pBox) {
+            pBox.innerHTML = `<img src="${photo.url}" alt="Sončni izbruh" /><span class="photo-caption">NASA SDO: Sončni izbruh</span>`;
+          }
+        });
+      };
+    }
+
+    document.getElementById('nextSolarFactBtn').addEventListener('click', () => {
+      state.solarFactIdx = (state.solarFactIdx + 1) % SOLAR_FACTS.length;
+      const f = SOLAR_FACTS[state.solarFactIdx];
+      document.getElementById('solarFactQ').textContent = f.q;
+      document.getElementById('solarFactA').textContent = f.a;
+    });
+  }
+
   function getVoyager1LiveStats() {
     const now = new Date(), launch = new Date('1977-09-05T12:56:00Z');
     const refSunMs = Date.UTC(2026, 11, 7, 0, 0, 0);
@@ -1618,6 +1794,7 @@
   document.getElementById('tabVoyager').addEventListener('click', () => switchTab('voyager', true));
   document.getElementById('tabLaunches').addEventListener('click', () => switchTab('launches', true));
   document.getElementById('tabAlerts').addEventListener('click', () => switchTab('alerts', true));
+  document.getElementById('tabSolar').addEventListener('click', () => switchTab('solar', true));
   document.getElementById('tabNews').addEventListener('click', () => switchTab('news', true));
 
   document.getElementById('modeVisible').addEventListener('click', () => {
