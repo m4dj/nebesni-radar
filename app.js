@@ -37,6 +37,7 @@
     solarCache: null,
     voyagerFactIdx: Math.floor(Math.random() * 10),
     solarFactIdx: Math.floor(Math.random() * 8),
+    moonFactIdx: Math.floor(Math.random() * 8),
     selectedId: null,
     hoveredId: null,
     selectedTrail: [],
@@ -66,7 +67,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.4//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.5//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -259,7 +260,7 @@
     }
   }
 
-  // === 4. ZANIMIVOSTI ZA OTROKE (VOYAGER + SONCE) ===
+  // === 4. ZANIMIVOSTI ZA OTROKE (VOYAGER, SONCE, LUNA) ===
   const VOYAGER_FACTS = [
     { q: 'Kaj Voyager 1 nosi za vesoljce na svoji "Zlati plošči"?', a: 'Pozdrave v 55 jezikih (tudi glasbo Bacha, Mozarta in Chucka Berryja), zvoke kitov, dežja, otroškega smeha ter zemljevid, kako najti Zemljo!' },
     { q: 'Zakaj ima Voyager 1 ugasnjeno kamero?', a: 'Da prihrani dragoceno elektriko! Njegova zadnja slika je bila slavna "Bleda modra pika" leta 1990 – fotografija Zemlje z razdalje 6 milijard km.' },
@@ -284,6 +285,18 @@
     { q: 'Kaj pomenijo črke A, B, C, M, X pri izbruhih?', a: 'To je lestvica moči: A in B sta šibka, C je majhen, M je srednji, X pa najmočnejši! Vsaka naslednja črka je kar 10-krat močnejša od prejšnje.' }
   ];
 
+  const MOON_FACTS = [
+    { q: 'Zakaj z Zemlje vedno vidimo isto stran Lune?', a: 'Ker se Luna zavrti okrog svoje osi v natanko istem času, kot obkroži Zemljo (27,3 dni). Temu pravimo sinhrono vrtenje – njeno "temno" stran so prvič slikala šele vesoljska plovila!' },
+    { q: 'Zakaj bodo stopinje astronavtov na Luni ostale milijone let?', a: 'Na Luni ni zraka, vetra niti dežja, ki bi jih izbrisali! Sledi škornjev Neila Armstronga iz leta 1969 so še danes popolnoma nedotaknjene.' },
+    { q: 'Koliko visoko bi lahko skočil na Luni?', a: 'Lunina težnost je kar 6-krat šibkejša od Zemljine! Če na Zemlji tehtaš 36 kg, bi na Luni tehtal le 6 kg in skočil 6-krat višje.' },
+    { q: 'Ali se Luna počasi oddaljuje od nas?', a: 'Da! Vsako leto se od Zemlje oddalji za približno 3,8 centimetra – približno toliko, kot zrastejo tvoji nohti v enem letu!' },
+    { q: 'Kako so znanstveniki izmerili razdaljo do Lune na milimeter natančno?', a: 'Astronavti odprav Apollo so na Luni pustili posebna ogledala. Z Zemlje vanje posvetijo z laserjem in izmerijo čas (~2,5 sekunde), da žarek prileti tja in nazaj.' },
+    { q: 'Kaj sploh je "Superluna"?', a: 'Ker potuje Luna po rahlo podolgovatem krogu, je včasih bližje (~356.500 km) in včasih dlje (~406.700 km). Če je polna luna prav takrat, ko je najbližje, je videti do 14 % večja in 30 % svetlejša!' },
+    { q: 'Zakaj se med popolnim Luninim mrkom Luna obarva rdeče?', a: 'Zemlja takrat zakrije Sonce, a nekaj sončne svetlobe se ukrivi skozi naše ozračje – tako kot ob rdečem sončnem zahodu – in obarva Luno bakreno rdeče ("Krvava luna").' },
+    { q: 'Kakšna je temperatura na Luni?', a: 'Ker nima atmosfere kot odeje, je tam ekstremno: podnevi na soncu je kar +120 °C, ponoči v senci pa pade na ledenih −130 °C!' }
+  ];
+
+  // === 5. LUNA MATEMATIKA ===
   function getMoonPhaseInfo(date) {
     const refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0), synodic = 29.530588853;
     const age = (((date.getTime() - refNewMoon) / 86400000 % synodic) + synodic) % synodic;
@@ -297,7 +310,29 @@
     else if (frac < 0.72) { emoji = '🌖'; name = 'Padajoča luna'; }
     else if (frac < 0.78) { emoji = '🌗'; name = 'Zadnji krajec'; }
     else if (frac < 0.95) { emoji = '🌘'; name = 'Padajoči krajec'; }
-    return { emoji, name, illum };
+    return { emoji, name, illum, ageDays: age, frac };
+  }
+
+  function getMoonDistanceKm(date) {
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const n = jd - 2451545.0;
+    const Mm = (134.963 + 13.064993 * n) * DEG2RAD;
+    const D = (297.850 + 12.190749 * n) * DEG2RAD;
+    return 385000.56
+      - 20905.355 * Math.cos(Mm)
+      - 3699.111 * Math.cos(2 * D - Mm)
+      - 2955.968 * Math.cos(2 * D)
+      - 569.925 * Math.cos(2 * Mm);
+  }
+
+  function getNextFullMoon(now) {
+    // Referenca točne polne lune: 24. dec 2026 01:28 UTC (02:28 CET)
+    const refFullMs = Date.UTC(2026, 11, 24, 1, 28, 0);
+    const synMs = 29.530588853 * 86400000;
+    let t = refFullMs;
+    while (t > now.getTime() + synMs) t -= synMs;
+    while (t <= now.getTime()) t += synMs;
+    return new Date(t);
   }
 
   const ASTRONOMICAL_EVENTS = [
@@ -305,11 +340,11 @@
     { id: 'ursids-2026', title: '❄️ Meteorski dež Urzidi', start: '2026-12-22T22:00:00', end: '2026-12-23T03:00:00', dateLabel: '22.–23. december 2026', where: 'Okrog Malega voza (proti severu).', desc: 'Zimski solsticijski dež (5–10 utrinkov na uro) v smeri Severnice.' },
     { id: 'quadrantids-2027', title: '✨ Meteorski dež Kvadrantidi', start: '2027-01-03T23:00:00', end: '2027-01-04T05:00:00', dateLabel: '3.–4. januar 2027', where: 'Severovzhodno nebo.', desc: 'Močan januarski meteorski dež z modrikastimi utrinki.' },
     { id: 'lunar-feb-2027', title: '🌑 Polsenčni Lunin mrk', start: '2027-02-20T22:15:00', end: '2027-02-21T02:10:00', dateLabel: '20.–21. februar 2027 (vrh 00:12)', where: 'Visoko na južnem nebu.', desc: 'Luna potuje skozi zunanjo Zemljino senco in rahlo potemni.' },
-    { id: 'solar-aug-2027', title: '☀️ Delni Sončev mrk v Sloveniji!', start: '2027-08-02T10:00:00', end: '2027-08-02T12:30:00', dateLabel: '2. avgust 2027 (dopoldne)', where: 'Proti Soncu – OBVEZNO z zaščitnimi očali!', desc: 'Redek nebesni spektakel: v Sloveniji bo Luna zakrila velik del Sonca.' },
+    { id: 'solar-aug-2027', title: '☀️ Delni Sončev mrk v Sloveniji!', start: '2027-08-02T10:00:00', end: '2027-08-02T12:30:00', dateLabel: '2. avgust 2027 (dopoldne)', where: 'Proti Soncu – OBVEZNO z zaščitnimi očali!', desc: 'Redek nebesni spektakel: v Sloveniji bo Luna zakrila velik del Sonca (~50 %).' },
     { id: 'perseids-2027', title: '🌠 Poletni utrinki Perzeidi', start: '2027-08-12T22:30:00', end: '2027-08-13T04:00:00', dateLabel: '12.–13. avgust 2027', where: 'Po celem nebu (izvir iz Kasiopeje).', desc: 'Priljubljene poletne zvezde padalice ("Solze sv. Lovrenca").' }
   ];
 
-  // === 5. ZVOK ===
+  // === 6. ZVOK ===
   let audioCtx = null;
   function playRadarPing(doubleChime = false) {
     try {
@@ -332,7 +367,7 @@
     } catch (_) {}
   }
 
-  // === 6. KLASIFIKACIJA IN OPISI ===
+  // === 7. KLASIFIKACIJA IN OPISI ===
   function classifyObject(name, sourceGroup) {
     const u = name.toUpperCase();
     if (u.includes('ISS') || u.includes('ZARYA') || u.includes('TIANGONG') || u.includes('CSS')) return 'station';
@@ -353,7 +388,7 @@
     return { emoji: '🛰️', layerCat: 'sat', typeLabel: 'Aktivni satelit', wikiQuery: 'Artificial satellite', what: 'Znanstveni, komunikacijski ali opazovalni satelit na tihi poti visoko nad atmosfero.', fact: 'Kar vidiš na nebu, ni njegova lučka, temveč odsev Sonca na sončnih celicah.' };
   }
 
-  // === 7. ASTRO MATEMATIKA ===
+  // === 8. ASTRO MATEMATIKA ===
   function getSunEciUnit(date) {
     const jd = date.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
     const L = ((280.460 + 0.9856474 * n) % 360 + 360) % 360;
@@ -403,7 +438,7 @@
     return `čez ${Math.floor(hrs / 24)} dni`;
   }
 
-  // === 8. CELESTRAK NALAGANJE ===
+  // === 9. CELESTRAK NALAGANJE ===
   async function fetchCelesTrakGroup(group, forceFresh = false) {
     const cacheKey = `celestrak_v3_${group}`;
     let staleBackup = null;
@@ -504,7 +539,7 @@
     }
   }
 
-  // === 9. RUBRIKA ISS ===
+  // === 10. RUBRIKA ISS ===
   function updateIssTopStrip() {
     const strip = document.getElementById('issStrip');
     const txt = document.getElementById('issStripText');
@@ -560,7 +595,7 @@
     });
   }
 
-  // === 10. PRERAČUN POLOŽAJEV ===
+  // === 11. PRERAČUN POLOŽAJEV ===
   function propagateSingleSat(sat, now) {
     const gmst = satellite.gstime(now);
     const observerGd = { longitude: state.lon * DEG2RAD, latitude: state.lat * DEG2RAD, height: state.altKm };
@@ -769,7 +804,7 @@
     });
   }
 
-  // === 11. RISANJE RADARJA ===
+  // === 12. RISANJE RADARJA ===
   const canvas = document.getElementById('radar');
   const ctx = canvas.getContext('2d');
 
@@ -940,7 +975,7 @@
     requestAnimationFrame(drawRadar);
   }
 
-  // === 12. VESOLJSKI CENTER (8 ZAVIHKOV) ===
+  // === 13. VESOLJSKI CENTER (9 SLOJNIH TIPK) ===
   function syncPanelCollapse() {
     const panel = document.getElementById('sidePanel');
     const btn = document.getElementById('panelToggleBtn');
@@ -953,7 +988,7 @@
     const map = {
       object: 'tabObject', iss: 'tabIss', starlink: 'tabStarlink',
       voyager: 'tabVoyager', launches: 'tabLaunches', alerts: 'tabAlerts',
-      solar: 'tabSolar', news: 'tabNews'
+      solar: 'tabSolar', moon: 'tabMoon', news: 'tabNews'
     };
     Object.entries(map).forEach(([k, id]) => {
       document.getElementById(id).classList.toggle('active', k === state.activeTab);
@@ -967,6 +1002,13 @@
       syncPanelCollapse();
     }
 
+    // Enojni klik na "Objekt" iz kateregakoli drugega zavihka takoj vrne na seznam!
+    if (tab === 'object' && state.activeTab !== 'object' && !forceOpen) {
+      state.selectedId = null;
+      state.selectedTrail = [];
+    }
+
+    // Če smo v "Objekt" in gledamo izbran satelit, klik na "Objekt" vrne na seznam
     if (!forceOpen && tab === 'object' && state.activeTab === 'object' && state.selectedId) {
       state.selectedId = null;
       state.selectedTrail = [];
@@ -974,6 +1016,7 @@
       return;
     }
 
+    // Ponovni klik na že aktiven zavihek skrije vsebino (kot sloj)
     if (!forceOpen && state.activeTab === tab) {
       state.activeTab = null;
       syncTabButtons();
@@ -1001,6 +1044,7 @@
     else if (state.activeTab === 'launches') renderLaunchesTab();
     else if (state.activeTab === 'alerts') renderAlertsTab();
     else if (state.activeTab === 'solar') renderSolarTab();
+    else if (state.activeTab === 'moon') renderMoonTab();
     else if (state.activeTab === 'news') renderNewsTab();
     else renderObjectTab();
   }
@@ -1196,9 +1240,7 @@
         : `<div class="info-block"><strong style="color:var(--accent); display:block; margin-bottom:4px;">🚂 Trenutno ni strnjenega nizkega vlakca</strong><p style="font-size:0.81rem; color:var(--muted);">Starlink vlakec je najlepše viden 1–4 dni po izstrelitvi, ko so sateliti pod 400 km.</p></div>`;
 
       box.innerHTML = `
-        <div class="photo-box" id="starlinkPhotoBox">
-          <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Starlink...</span>
-        </div>
+        <div class="photo-box" id="starlinkPhotoBox"><span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Starlink...</span></div>
         <div class="kid-box"><strong>Kaj je Starlink vlakec?</strong>SpaceX občasno izstreli ~20–24 internetnih satelitov hkrati. Prve dni po izstrelitvi letijo v svetleči vrsti kot biseri na vrvici, potem pa se razpršijo po svojih orbitah.</div>
         <div class="metrics">
           <div class="metric"><div class="metric-label">Aktivnih Starlinkov</div><div class="metric-val">${sum.totalCount.toLocaleString('sl-SI')}</div></div>
@@ -1353,7 +1395,7 @@
     }
   }
 
-  // === ZAVIHEK: SONČNI IZBRUHI (NOAA SWPC + NASA SDO) ===
+  // === ZAVIHEK: SONČNI IZBRUHI ===
   function fluxToFlareClass(flux) {
     if (!flux || flux <= 0) return 'Miren';
     if (flux < 1e-7) return `A${(flux / 1e-8).toFixed(1)}`;
@@ -1364,34 +1406,23 @@
   }
 
   async function fetchSolarLive() {
-    if (state.solarCache && Date.now() - state.solarCache.ts < 15 * 60 * 1000) {
-      return state.solarCache.data;
-    }
+    if (state.solarCache && Date.now() - state.solarCache.ts < 15 * 60 * 1000) return state.solarCache.data;
     const [windRes, scaleRes, xrayRes] = await Promise.allSettled([
       fetch('https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json').then(r => r.json()),
       fetch('https://services.swpc.noaa.gov/products/noaa-scales.json').then(r => r.json()),
       fetch('https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json').then(r => r.json())
     ]);
-
-    let windKms = null;
-    if (windRes.status === 'fulfilled' && windRes.value?.WindSpeed) {
-      windKms = Number(windRes.value.WindSpeed);
-    }
-
+    let windKms = (windRes.status === 'fulfilled' && windRes.value?.WindSpeed) ? Number(windRes.value.WindSpeed) : null;
     let gScale = 0, rScale = 0;
     if (scaleRes.status === 'fulfilled' && scaleRes.value?.['0']) {
       gScale = Number(scaleRes.value['0'].G?.Scale || 0);
       rScale = Number(scaleRes.value['0'].R?.Scale || 0);
     }
-
     let maxFlareLabel = 'Ni podatka', maxFlux = 0;
     if (xrayRes.status === 'fulfilled' && Array.isArray(xrayRes.value)) {
-      for (const row of xrayRes.value) {
-        if (row.energy === '0.1-0.8nm' && row.flux > maxFlux) maxFlux = row.flux;
-      }
+      for (const row of xrayRes.value) { if (row.energy === '0.1-0.8nm' && row.flux > maxFlux) maxFlux = row.flux; }
       if (maxFlux > 0) maxFlareLabel = fluxToFlareClass(maxFlux);
     }
-
     const out = { windKms, gScale, rScale, maxFlareLabel, maxFlux };
     state.solarCache = { ts: Date.now(), data: out };
     return out;
@@ -1408,7 +1439,6 @@
 
     let alertBadge = `<span class="badge badge-hot">🟢 Mirno</span>`;
     let alertHtml = `<div class="info-block" style="border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.06);"><strong style="color:var(--green);">🟢 Sonce je danes mirno</strong><p style="font-size:0.81rem; color:#cbd5e1; margin-top:2px;">Ni močnejših sončnih neviht – sateliti in GPS delujejo brez motenj.</p></div>`;
-
     if (solar.gScale >= 3) {
       alertBadge = `<span class="badge badge-danger">🚨 Nevihta G${solar.gScale}!</span>`;
       alertHtml = `<div class="info-block" style="border-color:rgba(248,113,113,0.55); background:rgba(248,113,113,0.12);"><strong style="color:var(--danger);">🚨 MOČNA SONČNA NEVIHTA (G${solar.gScale})!</strong><p style="font-size:0.81rem; color:#fecaca; margin-top:2px;">Če bo ponoči jasno nebo, poglej proti severu – obstaja možnost za severni sij tudi v Sloveniji!</p></div>`;
@@ -1428,19 +1458,15 @@
         </div>
         ${alertBadge}
       </div>
-
       <div class="photo-box" id="solarPhotoBox">
         <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.jpg" id="sdoLiveImg" alt="Sonce v živo" />
         <span class="photo-caption">NASA SDO: Sonce v živo (304 Å)</span>
       </div>
-
       ${alertHtml}
-
       <div class="kid-box">
         <strong>Kaj je sončni izbruh (Solar Flare)?</strong>
         Naše Sonce ni mirna ognjena krogla, ampak velikanski magnetni kotel. Ko se magnetne silnice na njem pretrgajo, sprostijo ogromen blisk energije in včasih izstrelijo vroč oblak delcev proti Zemlji!
       </div>
-
       <div class="did-you-know">
         <div class="dyk-top">
           <span class="dyk-label">💡 Ali ste vedeli?</span>
@@ -1449,62 +1475,26 @@
         <div class="dyk-q" id="solarFactQ">${fact.q}</div>
         <div class="dyk-a" id="solarFactA">${fact.a}</div>
       </div>
-
       <div class="metrics">
-        <div class="metric">
-          <div class="metric-label">Oddaljenost od Zemlje</div>
-          <div class="metric-val">149,6 mio km</div>
-          <div class="metric-hint">Svetloba potuje 8 min 20 s</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Temperatura Sonca</div>
-          <div class="metric-val">~5.500 °C</div>
-          <div class="metric-hint">V jedru kar 15 milijonov °C!</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Sončni veter (v živo)</div>
-          <div class="metric-val">${windSpeedText}</div>
-          <div class="metric-hint">${windKmhText} (izbruh do 3.000 km/s)</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Najmočnejši izbruh (24h)</div>
-          <div class="metric-val">${solar.maxFlareLabel}</div>
-          <div class="metric-hint">Lestvica: A, B, C, M, X (najmočnejši)</div>
-        </div>
+        <div class="metric"><div class="metric-label">Oddaljenost od Zemlje</div><div class="metric-val">149,6 mio km</div><div class="metric-hint">Svetloba potuje 8 min 20 s</div></div>
+        <div class="metric"><div class="metric-label">Temperatura Sonca</div><div class="metric-val">~5.500 °C</div><div class="metric-hint">V jedru kar 15 milijonov °C!</div></div>
+        <div class="metric"><div class="metric-label">Sončni veter (v živo)</div><div class="metric-val">${windSpeedText}</div><div class="metric-hint">${windKmhText} (izbruh do 3.000 km/s)</div></div>
+        <div class="metric"><div class="metric-label">Najmočnejši izbruh (24h)</div><div class="metric-val">${solar.maxFlareLabel}</div><div class="metric-hint">Lestvica: A, B, C, M, X (najmočnejši)</div></div>
       </div>
-
       <div class="passes-box">
         <div class="passes-title">🔥 Največji pretekli sončni dogodki</div>
-        <div class="pass-row">
-          <div>
-            <strong>19. januar 2026 · Izbruh X1.9 &amp; G4 nevihta</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Močan izbruh je sprožil čudovit rdeč in zelen severni sij, ki smo ga videli tudi nad Slovenijo!</div>
-          </div>
-        </div>
-        <div class="pass-row">
-          <div>
-            <strong>10. maj 2024 · Zgodovinska supernevihta G5</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Najmočnejša sončna nevihta v 20 letih – severni sij je zasijal nad vso Slovenijo, Italijo in celo Mehiko.</div>
-          </div>
-        </div>
-        <div class="pass-row">
-          <div>
-            <strong>1859 · Carringtonov dogodek (rekorder)</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Najmočnejša zabeležena sončna nevihta v zgodovini: v telegrafih so švigale iskre, severni sij pa se je videl celo na Karibih.</div>
-          </div>
-        </div>
+        <div class="pass-row"><div><strong>19. januar 2026 · Izbruh X1.9 &amp; G4 nevihta</strong><div style="font-size:0.75rem; color:var(--muted);">Močan izbruh je sprožil čudovit rdeč in zelen severni sij, viden tudi nad Slovenijo!</div></div></div>
+        <div class="pass-row"><div><strong>10. maj 2024 · Zgodovinska supernevihta G5</strong><div style="font-size:0.75rem; color:var(--muted);">Najmočnejša nevihta v 20 letih – severni sij je zasijal nad vso Slovenijo in celo Mehiko.</div></div></div>
+        <div class="pass-row"><div><strong>1859 · Carringtonov dogodek (rekorder)</strong><div style="font-size:0.75rem; color:var(--muted);">Najmočnejša nevihta v zgodovini: v telegrafih so švigale iskre, severni sij pa se je videl na Karibih.</div></div></div>
       </div>
     `;
 
-    // Rezervna slika iz Wikimedia Commons, če bi NASA SDO strežnik počival
     const sdoImg = document.getElementById('sdoLiveImg');
     if (sdoImg) {
       sdoImg.onerror = () => {
         fetchWikiPhoto('File:Magnificent_CME_Erupts_on_the_Sun_-_August_31.jpg').then(photo => {
           const pBox = document.getElementById('solarPhotoBox');
-          if (photo && pBox) {
-            pBox.innerHTML = `<img src="${photo.url}" alt="Sončni izbruh" /><span class="photo-caption">NASA SDO: Sončni izbruh</span>`;
-          }
+          if (photo && pBox) pBox.innerHTML = `<img src="${photo.url}" alt="Sončni izbruh" /><span class="photo-caption">NASA SDO: Sončni izbruh</span>`;
         });
       };
     }
@@ -1514,6 +1504,124 @@
       const f = SOLAR_FACTS[state.solarFactIdx];
       document.getElementById('solarFactQ').textContent = f.q;
       document.getElementById('solarFactA').textContent = f.a;
+    });
+  }
+
+  // === ZAVIHEK: LUNA ===
+  function renderMoonTab() {
+    const box = document.getElementById('sideContent');
+    state.moonFactIdx = (state.moonFactIdx + 1) % MOON_FACTS.length;
+    const fact = MOON_FACTS[state.moonFactIdx];
+
+    const now = new Date();
+    const moon = getMoonPhaseInfo(now);
+    const distKm = Math.round(getMoonDistanceKm(now));
+    const lightSec = (distKm / 299792.458).toFixed(2);
+    const nextFull = getNextFullMoon(now);
+    const nextFullEnd = new Date(nextFull.getTime() + 60 * 60000);
+    const isDecSupermoon = nextFull.getFullYear() === 2026 && nextFull.getMonth() === 11 && nextFull.getDate() === 24;
+
+    box.innerHTML = `
+      <div class="sat-header">
+        <div>
+          <div class="sat-title">${moon.emoji} Luna</div>
+          <div class="sat-sub">Zemljin naravni satelit · Faza: ${moon.name} (${moon.illum}%)</div>
+        </div>
+        <span class="badge ${moon.illum >= 85 ? 'badge-visible' : 'badge-sunlit'}">${moon.illum}% osvetljena</span>
+      </div>
+
+      <div class="photo-box" id="moonPhotoBox">
+        <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Lune...</span>
+      </div>
+
+      <div class="kid-box">
+        <strong>Naša najbližja vesoljska soseda</strong>
+        Luna nima svoje svetlobe – sveti zato, ker kot velikansko ogledalo odbija sončno svetlobo. Povzroča plimo in oseko v oceanih ter je edino vesoljsko telo poleg Zemlje, po katerem so hodili ljudje!
+      </div>
+
+      <div class="did-you-know">
+        <div class="dyk-top">
+          <span class="dyk-label">💡 Ali ste vedeli?</span>
+          <button type="button" class="btn-xs" id="nextMoonFactBtn">🎲 Novo vprašanje</button>
+        </div>
+        <div class="dyk-q" id="moonFactQ">${fact.q}</div>
+        <div class="dyk-a" id="moonFactA">${fact.a}</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Oddaljenost zdaj</div>
+          <div class="metric-val">${distKm.toLocaleString('sl-SI')} km</div>
+          <div class="metric-hint">Svetloba potuje le ${lightSec} s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Naslednja polna luna</div>
+          <div class="metric-val">${formatDayLabel(nextFull)} · ${formatTime(nextFull)}</div>
+          <div class="metric-hint">${isDecSupermoon ? '🎄 Božična Superluna (~356.740 km!)' : formatRelativeTime(nextFull)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Premer Lune</div>
+          <div class="metric-val">3.474 km</div>
+          <div class="metric-hint">Pribl. četrtina velikosti Zemlje</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Starost v luninem mesecu</div>
+          <div class="metric-val">${moon.ageDays.toFixed(1)} dni</div>
+          <div class="metric-hint">Cel cikel traja 29,5 dni</div>
+        </div>
+      </div>
+
+      <div class="passes-box">
+        <div class="passes-title" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>🌑 Naslednji mrki (vidni v Sloveniji)</span>
+          <button class="btn-xs active" id="calFullMoonBtn">📅 Polna luna</button>
+        </div>
+        <div class="pass-row">
+          <div>
+            <strong>20.–21. februar 2027 · Polsenčni Lunin mrk</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Vrh ob 00:12 ponoči. Polna luna bo potovala skozi zunanjo Zemljino senco in rahlo potemnela.</div>
+          </div>
+          <span class="badge badge-sunlit">Lunin</span>
+        </div>
+        <div class="pass-row">
+          <div>
+            <strong>2. avgust 2027 · Delni Sončev mrk (~50%)</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Dopoldne bo Luna v Sloveniji zakrila približno polovico Sonca! (Obvezno z zaščitnimi očali.)</div>
+          </div>
+          <span class="badge badge-visible">Sončev</span>
+        </div>
+        <div class="pass-row">
+          <div>
+            <strong>12. januar 2028 · Delni Lunin mrk</strong>
+            <div style="font-size:0.75rem; color:var(--muted);">Naslednji izrazitejši delni mrk, nato pa 31. decembra 2028 še popolni "krvavi" Lunin mrk!</div>
+          </div>
+          <span class="badge badge-shadow">Lunin</span>
+        </div>
+      </div>
+    `;
+
+    fetchWikiPhoto('File:FullMoon2010.jpg').then(photo => {
+      const pBox = document.getElementById('moonPhotoBox');
+      if (!pBox || state.activeTab !== 'moon') return;
+      pBox.innerHTML = photo
+        ? `<img src="${photo.url}" alt="Luna" /><span class="photo-caption">NASA / Wikimedia Commons</span>`
+        : `<div style="text-align:center; font-size:3rem;">${moon.emoji}</div>`;
+    });
+
+    document.getElementById('nextMoonFactBtn').addEventListener('click', () => {
+      state.moonFactIdx = (state.moonFactIdx + 1) % MOON_FACTS.length;
+      const f = MOON_FACTS[state.moonFactIdx];
+      document.getElementById('moonFactQ').textContent = f.q;
+      document.getElementById('moonFactA').textContent = f.a;
+    });
+
+    document.getElementById('calFullMoonBtn').addEventListener('click', () => {
+      downloadIcsEvent(
+        `🌕 Polna luna${isDecSupermoon ? ' (Božična Superluna!)' : ''}`,
+        nextFull, nextFullEnd,
+        `Polna luna bo ob ${formatTime(nextFull)}. Poglej v nebo, če bo jasno!`,
+        'polna-luna.ics'
+      );
     });
   }
 
@@ -1548,12 +1656,10 @@
       <div class="photo-box" id="voyagerPhotoBox">
         <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo plovila...</span>
       </div>
-
       <div class="kid-box">
         <strong>🛸 Najbolj oddaljen človeški izdelek v vesolju!</strong>
         Izstreljen 5. septembra 1977. Prav <strong>18. novembra 2026</strong> je dosegel mejnik: <strong>1 svetlobni dan od Zemlje</strong>! Radijski signal do njega potuje več kot 24 ur.
       </div>
-
       <div class="did-you-know">
         <div class="dyk-top">
           <span class="dyk-label">💡 Ali ste vedeli?</span>
@@ -1562,7 +1668,6 @@
         <div class="dyk-q" id="voyFactQ">${fact.q}</div>
         <div class="dyk-a" id="voyFactA">${fact.a}</div>
       </div>
-
       <div class="voyager-map">
         <div style="font-size:0.74rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">3D pogled: Osončje → Medzvezdni prostor → Zvezda Gliese 445</div>
         <svg viewBox="0 0 380 145" style="width:100%; height:auto; display:block;">
@@ -1597,7 +1702,6 @@
           <text x="346" y="38" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">Gliese 445</text>
         </svg>
       </div>
-
       <div class="metrics">
         <div class="metric" style="grid-column: span 2;">
           <div class="metric-label">Oddaljenost od Zemlje (v živo)</div>
@@ -1685,7 +1789,7 @@
     renderSidePanel();
   }
 
-  // === 13. FULLSCREEN, KOMPAS, SLOJI, DOGODKI ===
+  // === 14. FULLSCREEN, KOMPAS, SLOJI, DOGODKI ===
   function syncLayerButtons() {
     document.getElementById('layerStations').classList.toggle('active', state.layers.stations);
     document.getElementById('layerSats').classList.toggle('active', state.layers.sat);
@@ -1795,6 +1899,7 @@
   document.getElementById('tabLaunches').addEventListener('click', () => switchTab('launches', true));
   document.getElementById('tabAlerts').addEventListener('click', () => switchTab('alerts', true));
   document.getElementById('tabSolar').addEventListener('click', () => switchTab('solar', true));
+  document.getElementById('tabMoon').addEventListener('click', () => switchTab('moon', true));
   document.getElementById('tabNews').addEventListener('click', () => switchTab('news', true));
 
   document.getElementById('modeVisible').addEventListener('click', () => {
