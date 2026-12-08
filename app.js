@@ -67,7 +67,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.5//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.6//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -260,7 +260,7 @@
     }
   }
 
-  // === 4. ZANIMIVOSTI ZA OTROKE (VOYAGER, SONCE, LUNA) ===
+  // === 4. ZANIMIVOSTI ZA OTROKE ===
   const VOYAGER_FACTS = [
     { q: 'Kaj Voyager 1 nosi za vesoljce na svoji "Zlati plošči"?', a: 'Pozdrave v 55 jezikih (tudi glasbo Bacha, Mozarta in Chucka Berryja), zvoke kitov, dežja, otroškega smeha ter zemljevid, kako najti Zemljo!' },
     { q: 'Zakaj ima Voyager 1 ugasnjeno kamero?', a: 'Da prihrani dragoceno elektriko! Njegova zadnja slika je bila slavna "Bleda modra pika" leta 1990 – fotografija Zemlje z razdalje 6 milijard km.' },
@@ -326,7 +326,6 @@
   }
 
   function getNextFullMoon(now) {
-    // Referenca točne polne lune: 24. dec 2026 01:28 UTC (02:28 CET)
     const refFullMs = Date.UTC(2026, 11, 24, 1, 28, 0);
     const synMs = 29.530588853 * 86400000;
     let t = refFullMs;
@@ -415,6 +414,14 @@
   function azimuthToCompass(deg) {
     const dirs = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
     return dirs[Math.round(((deg % 360) / 45)) % 8];
+  }
+
+  function compassFullName(abbr) {
+    const map = {
+      S: 'Severu', SV: 'Severovzhodu', V: 'Vzhodu', JV: 'Jugovzhodu',
+      J: 'Jugu', JZ: 'Jugozahodu', Z: 'Zahodu', SZ: 'Severozahodu'
+    };
+    return map[abbr] || abbr;
   }
 
   function formatTime(d) { return d.toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' }); }
@@ -568,13 +575,20 @@
 
     if (liveElev >= 5 && liveSunlit && isDark) {
       strip.classList.add('live-now');
-      txt.innerHTML = `<strong>VIDNA ZDAJ NA NEBU!</strong> Smer ${azimuthToCompass(liveAz)} (${liveAz.toFixed(1)}°), višina ${liveElev.toFixed(1)}°`;
+      const dirAbbr = azimuthToCompass(liveAz);
+      txt.innerHTML = `
+        <div><strong>VIDNA ZDAJ NA NEBU!</strong></div>
+        <div class="iss-subline">🧭 Poglej proti <strong>${compassFullName(dirAbbr)} (${dirAbbr})</strong> · ${liveAz.toFixed(1)}°, višina ${liveElev.toFixed(1)}°</div>
+      `;
       act.innerHTML = `<button class="btn-sm active-pink" id="stripShowIssBtn">Podrobnosti</button>`;
     } else if (state.issNextPass) {
       strip.classList.remove('live-now');
       const p = state.issNextPass;
       const prefix = liveElev >= 5 ? `Nad obzorjem (${liveElev.toFixed(0)}°, podnevi/v senci) · ` : '';
-      txt.innerHTML = `${prefix}<strong>Naslednji viden prelet:</strong> ${formatDayLabel(p.start)} ob <strong>${formatTime(p.start)}</strong> (${formatRelativeTime(p.start)}) · ${p.startDir} → ${p.endDir}, maks. ${p.maxElev}°`;
+      txt.innerHTML = `
+        <div>${prefix}<strong>Naslednji viden prelet:</strong> ${formatDayLabel(p.start)} ob <strong>${formatTime(p.start)}</strong></div>
+        <div class="iss-subline">(${formatRelativeTime(p.start)}) · 🧭 Poglej proti <strong>${compassFullName(p.startDir)} (${p.startDir})</strong> → ${p.endDir}, maks. ${p.maxElev}°</div>
+      `;
       act.innerHTML = `<button class="btn-sm" id="stripShowIssBtn">Podrobnosti</button><button class="btn-sm active" id="stripCalIssBtn">📅 Koledar</button>`;
     } else {
       strip.classList.remove('live-now');
@@ -591,7 +605,7 @@
     if (calBtn && state.issNextPass) calBtn.addEventListener('click', () => {
       const p = state.issNextPass;
       downloadIcsEvent(`🚀 Prelet ISS (${p.startDir} → ${p.endDir}, ${p.maxElev}°)`, p.start, p.end,
-        `ISS bo vidna od ${formatTime(p.start)} do ${formatTime(p.end)}. Smer: ${p.startDir} → ${p.endDir}, maks. ${p.maxElev}°.`, 'iss-prelet.ics');
+        `ISS bo vidna od ${formatTime(p.start)} do ${formatTime(p.end)}. Poglej proti ${compassFullName(p.startDir)} (${p.startDir} → ${p.endDir}), maks. ${p.maxElev}°.`, 'iss-prelet.ics');
     });
   }
 
@@ -1002,13 +1016,11 @@
       syncPanelCollapse();
     }
 
-    // Enojni klik na "Objekt" iz kateregakoli drugega zavihka takoj vrne na seznam!
     if (tab === 'object' && state.activeTab !== 'object' && !forceOpen) {
       state.selectedId = null;
       state.selectedTrail = [];
     }
 
-    // Če smo v "Objekt" in gledamo izbran satelit, klik na "Objekt" vrne na seznam
     if (!forceOpen && tab === 'object' && state.activeTab === 'object' && state.selectedId) {
       state.selectedId = null;
       state.selectedTrail = [];
@@ -1016,7 +1028,6 @@
       return;
     }
 
-    // Ponovni klik na že aktiven zavihek skrije vsebino (kot sloj)
     if (!forceOpen && state.activeTab === tab) {
       state.activeTab = null;
       syncTabButtons();
@@ -1131,7 +1142,7 @@
             <div class="pass-row">
               <div>
                 <strong>${formatDayLabel(p.start)}</strong> · ${formatTime(p.start)} – ${formatTime(p.end)}
-                <div style="font-size:0.75rem; color:var(--muted);">Smer: ${p.startDir} → ${p.endDir} · maks. ${p.maxElev}°</div>
+                <div style="font-size:0.75rem; color:var(--muted);">🧭 Proti ${compassFullName(p.startDir)} (${p.startDir} → ${p.endDir}) · maks. ${p.maxElev}°</div>
               </div>
               <button class="btn-sm" data-calidx="${i}" title="Dodaj opomnik v koledar">📅</button>
             </div>
@@ -1141,7 +1152,7 @@
           btn.addEventListener('click', () => {
             const p = passes[Number(btn.dataset.calidx)];
             downloadIcsEvent(`🛰️ Prelet ${selected.name} (${p.maxElev}°)`, p.start, p.end,
-              `Opazuj ${selected.name} od ${formatTime(p.start)} do ${formatTime(p.end)}. Smer: ${p.startDir} → ${p.endDir}, maks. ${p.maxElev}°.`, `prelet-${selected.id}.ics`);
+              `Opazuj ${selected.name} od ${formatTime(p.start)} do ${formatTime(p.end)}. Poglej proti ${compassFullName(p.startDir)} (${p.startDir} → ${p.endDir}), maks. ${p.maxElev}°.`, `prelet-${selected.id}.ics`);
           });
         });
       }
