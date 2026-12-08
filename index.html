@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.4</title>
+  <title>Orbital Watch v2.5</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2.5" />
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.4 · Družinski vesoljski radar</span>
+        <span class="version-tag">v2.5 · Družinski vesoljski radar</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -122,7 +122,7 @@
       </div>
     </section>
 
-    <!-- DESNO: VESOLJSKI CENTER (8 ZAVIHKOV = 4 + 4) -->
+    <!-- DESNO: VESOLJSKI CENTER (KOMANDNI PULT 3x3) -->
     <aside class="card side-panel" id="sidePanel">
       <div class="panel-header-bar" id="panelHeaderBar">
         <div class="panel-title-wrap">
@@ -135,16 +135,54 @@
       </div>
 
       <div id="panelBody">
-        <div class="side-tabs">
-          <button id="tabObject" class="active">🔭 Objekt</button>
-          <button id="tabIss">🛰️ ISS</button>
-          <button id="tabStarlink">🚂 Starlink</button>
-          <button id="tabVoyager">🛸 Voyager 1</button>
-          <button id="tabLaunches">🚀 Izstrelitve</button>
-          <button id="tabAlerts">⚠️ Space Alert</button>
-          <button id="tabSolar">☀️ Izbruhi</button>
-          <button id="tabNews">🌠 Novičke</button>
+        <div class="cmd-deck" role="tablist" aria-label="Komandni pult">
+          <button id="tabObject" class="cmd-key active">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🔭</span>
+            <span class="cmd-lbl">Objekt</span>
+          </button>
+          <button id="tabIss" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🛰️</span>
+            <span class="cmd-lbl">ISS</span>
+          </button>
+          <button id="tabStarlink" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🚂</span>
+            <span class="cmd-lbl">Starlink</span>
+          </button>
+          <button id="tabVoyager" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🛸</span>
+            <span class="cmd-lbl">Voyager 1</span>
+          </button>
+          <button id="tabLaunches" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🚀</span>
+            <span class="cmd-lbl">Izstrelitve</span>
+          </button>
+          <button id="tabAlerts" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">⚠️</span>
+            <span class="cmd-lbl">Space Alert</span>
+          </button>
+          <button id="tabSolar" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">☀️</span>
+            <span class="cmd-lbl">Izbruhi</span>
+          </button>
+          <button id="tabMoon" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🌕</span>
+            <span class="cmd-lbl">Luna</span>
+          </button>
+          <button id="tabNews" class="cmd-key">
+            <span class="cmd-led"></span>
+            <span class="cmd-ico">🌠</span>
+            <span class="cmd-lbl">Novičke</span>
+          </button>
         </div>
+
         <div id="sideContent">
           <div class="inspector-empty"><p>Nalagam radar...</p></div>
         </div>
@@ -158,6 +196,6 @@
   </footer>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2.5"></script>
 </body>
 </html>
