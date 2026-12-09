@@ -69,7 +69,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.7//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.8//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -164,7 +164,7 @@
     return { azDeg: ((Math.atan2(y, x) * RAD2DEG) % 360 + 360) % 360, elevDeg };
   }
 
-  // === 3. SONČNI INDIKATOR (VZHOD, ZAHOD, MRAK, TEMNA NOČ) ===
+  // === 3. SONČNI INDIKATOR ===
   function calcSunZenithTime(date, lat, lon, isMorning, zenithDeg = 90.833) {
     const startOfYear = new Date(date.getFullYear(), 0, 0);
     const N = Math.floor((date - startOfYear) / 86400000);
@@ -193,8 +193,8 @@
   function drawSunArcWidget(now, sunElevDeg) {
     const rise = calcSunZenithTime(now, state.lat, state.lon, true, 90.833);
     const set = calcSunZenithTime(now, state.lat, state.lon, false, 90.833);
-    const satDusk = calcSunZenithTime(now, state.lat, state.lon, false, 95.5);   // Sonce -5.5° (začetek za satelite)
-    const darkNightStart = calcSunZenithTime(now, state.lat, state.lon, false, 102.0); // Sonce -12° (temna noč)
+    const satDusk = calcSunZenithTime(now, state.lat, state.lon, false, 95.5);
+    const darkNightStart = calcSunZenithTime(now, state.lat, state.lon, false, 102.0);
     const morningRef = now.getHours() >= 12 ? new Date(now.getTime() + 86400000) : now;
     const darkNightEnd = calcSunZenithTime(morningRef, state.lat, state.lon, true, 102.0);
 
@@ -228,7 +228,6 @@
 
     const cx = w / 2, cy = h - 14, r = 68;
 
-    // Linija obzorja s prelivom
     const hGrad = ctx.createLinearGradient(cx - r - 34, cy, cx + r + 34, cy);
     hGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
     hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.52)');
@@ -236,7 +235,6 @@
     ctx.strokeStyle = hGrad; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(cx - r - 34, cy); ctx.lineTo(cx + r + 34, cy); ctx.stroke();
 
-    // Zlati polkrožni lok
     const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
     arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
     arcGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.85)');
@@ -327,15 +325,15 @@
     const age = (((date.getTime() - refNewMoon) / 86400000 % synodic) + synodic) % synodic;
     const frac = age / synodic;
     const illum = Math.round((1 - Math.cos(frac * 2 * Math.PI)) / 2 * 100);
-    let emoji = '🌑', name = 'Mlaj (temno nebo!)';
-    if (frac >= 0.05 && frac < 0.22) { emoji = '🌒'; name = 'Rastoči krajec'; }
-    else if (frac < 0.28) { emoji = '🌓'; name = 'Prvi krajec'; }
-    else if (frac < 0.46) { emoji = '🌔'; name = 'Rastoča luna'; }
-    else if (frac < 0.54) { emoji = '🌕'; name = 'Polna luna'; }
-    else if (frac < 0.72) { emoji = '🌖'; name = 'Padajoča luna'; }
-    else if (frac < 0.78) { emoji = '🌗'; name = 'Zadnji krajec'; }
-    else if (frac < 0.95) { emoji = '🌘'; name = 'Padajoči krajec'; }
-    return { emoji, name, illum, ageDays: age, frac };
+    let emoji = '🌑', name = 'Mlaj (temno nebo!)', shortName = 'Mlaj';
+    if (frac >= 0.05 && frac < 0.22) { emoji = '🌒'; name = 'Rastoči krajec'; shortName = 'Rastoči krajec'; }
+    else if (frac < 0.28) { emoji = '🌓'; name = 'Prvi krajec'; shortName = 'Prvi krajec'; }
+    else if (frac < 0.46) { emoji = '🌔'; name = 'Rastoča luna'; shortName = 'Rastoča luna'; }
+    else if (frac < 0.54) { emoji = '🌕'; name = 'Polna luna'; shortName = 'Polna luna'; }
+    else if (frac < 0.72) { emoji = '🌖'; name = 'Padajoča luna'; shortName = 'Padajoča luna'; }
+    else if (frac < 0.78) { emoji = '🌗'; name = 'Zadnji krajec'; shortName = 'Zadnji krajec'; }
+    else if (frac < 0.95) { emoji = '🌘'; name = 'Padajoči krajec'; shortName = 'Padajoči krajec'; }
+    return { emoji, name, shortName, illum, ageDays: age, frac };
   }
 
   function getMoonDistanceKm(date) {
@@ -470,7 +468,7 @@
     return `čez ${Math.floor(hrs / 24)} dni`;
   }
 
-  // === 9. CELESTRAK NALAGANJE (POPRAVLJENA URA OSVEŽITVE) ===
+  // === 9. CELESTRAK NALAGANJE ===
   async function fetchCelesTrakGroup(group, forceFresh = false) {
     const cacheKey = `celestrak_v3_${group}`;
     let staleBackup = null;
@@ -1041,7 +1039,7 @@
     requestAnimationFrame(drawRadar);
   }
 
-  // === 13. VESOLJSKI CENTER (9 SLOJNIH TIPK) ===
+  // === 13. VESOLJSKI CENTER (KOMANDNI PULT 3x3) ===
   function syncPanelCollapse() {
     const panel = document.getElementById('sidePanel');
     const btn = document.getElementById('panelToggleBtn');
@@ -1273,6 +1271,7 @@
     renderSatelliteDetails(selected, true);
   }
 
+  // === ZAVIHEK: STARLINK (JASNEJŠI NAPIS ZA VLAKCE) ===
   async function renderStarlinkTab() {
     const box = document.getElementById('sideContent');
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🚂 Analiziram Starlink orbite in iščem nizke vlakce...</div>`;
@@ -1289,27 +1288,43 @@
           grp.sats.push(r);
         }
         trains.sort((a, b) => b.sats.length - a.sats.length);
-        let trainPass = null;
+        let trainPass = null, leadSatObj = null;
         if (trains.length > 0 && trains[0].sats.length >= 2) {
           try {
-            const leadSat = { id: String(trains[0].lead.NORAD_CAT_ID), name: trains[0].lead.OBJECT_NAME, satrec: satellite.json2satrec(trains[0].lead) };
-            trainPass = computeNextVisiblePasses(leadSat)[0] || null;
+            leadSatObj = { id: String(trains[0].lead.NORAD_CAT_ID), name: trains[0].lead.OBJECT_NAME, satrec: satellite.json2satrec(trains[0].lead) };
+            trainPass = computeNextVisiblePasses(leadSatObj)[0] || null;
           } catch (_) {}
         }
-        state.starlinkSummary = { totalCount: all.length, lowCount: lowBatch.length, topTrain: trains[0] || null, trainPass };
+        state.starlinkSummary = { totalCount: all.length, lowCount: lowBatch.length, topTrain: trains[0] || null, trainPass, leadSatObj };
       }
 
       if (state.activeTab !== 'starlink') return;
       const sum = state.starlinkSummary;
+
+      let trainLiveNow = false;
+      if (sum.leadSatObj) {
+        const now = getSimNow();
+        const liveLead = propagateSingleSat(sum.leadSatObj, now);
+        const isDark = getSunLookAngles(now, { longitude: state.lon * DEG2RAD, latitude: state.lat * DEG2RAD, height: state.altKm }, satellite.gstime(now)).elevDeg < -4;
+        if (liveLead && liveLead.elevDeg >= 5 && liveLead.sunlit && isDark) trainLiveNow = true;
+      }
+
       const trainHtml = sum.topTrain && sum.topTrain.sats.length >= 2
         ? `<div class="info-block" style="border-color:rgba(52,211,153,0.45); background:rgba(52,211,153,0.06);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <strong style="color:var(--green);">🚂 ZAZNAN NIZKI STARLINK VLAK!</strong>
-              <span class="badge badge-hot">${sum.topTrain.sats.length} satelitov</span>
+              <strong style="color:var(--green);">🚂 V ORBITI JE SVEŽ NIZKI STARLINK VLAK</strong>
+              <span class="badge ${trainLiveNow ? 'badge-visible' : 'badge-hot'}">${trainLiveNow ? '✨ PRAV ZDAJ!' : `${sum.topTrain.sats.length} satelitov`}</span>
             </div>
-            <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:8px;">V nižji orbiti (&lt;420 km) potuje sveža skupina (vodilni: <strong>${sum.topTrain.lead.OBJECT_NAME}</strong>).</p>
+            <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:8px;">
+              ${trainLiveNow
+                ? `Ta skupina ravno zdaj leti nad nami v mraku! (vodilni: <strong>${sum.topTrain.lead.OBJECT_NAME}</strong>)`
+                : `V nižji orbiti (&lt;420 km) kroži okrog Zemlje sveža skupina satelitov (vodilni: <strong>${sum.topTrain.lead.OBJECT_NAME}</strong>). Trenutno je na drugem delu planeta.`}
+            </p>
             ${sum.trainPass
-              ? `<div style="font-size:0.84rem; margin-bottom:8px;">🌙 <strong>Naslednji prelet vlakca:</strong> ${formatDayLabel(sum.trainPass.start)} ob <strong>${formatTime(sum.trainPass.start)}</strong> (${sum.trainPass.startDir} → ${sum.trainPass.endDir}, maks. ${sum.trainPass.maxElev}°)</div>
+              ? `<div style="font-size:0.84rem; margin-bottom:8px;">
+                  🌙 <strong>Naslednji viden prelet nad nami:</strong> ${formatDayLabel(sum.trainPass.start)} ob <strong>${formatTime(sum.trainPass.start)}</strong> (${formatRelativeTime(sum.trainPass.start)})<br>
+                  <span style="font-size:0.78rem; color:var(--muted);">🧭 Poglej proti ${compassFullName(sum.trainPass.startDir)} (${sum.trainPass.startDir} → ${sum.trainPass.endDir}) · maks. ${sum.trainPass.maxElev}°</span>
+                 </div>
                  <button class="btn-sm active-green" id="calTrainBtn">📅 Shrani opomnik za vlakec</button>`
               : `<div style="font-size:0.8rem; color:var(--muted);">V naslednjih 7 dneh ta skupina nima ugodnega mraka nad tvojo lokacijo.</div>`}
           </div>`
@@ -1344,7 +1359,7 @@
         calTrain.addEventListener('click', () => {
           const p = sum.trainPass;
           downloadIcsEvent(`🚂 Možni Starlink vlakec (${p.maxElev}°)`, p.start, p.end,
-            `Smer ${p.startDir} → ${p.endDir}, maks. ${p.maxElev}°.`, 'starlink-vlakec.ics');
+            `Poglej proti ${compassFullName(p.startDir)} (${p.startDir} → ${p.endDir}), maks. ${p.maxElev}°.`, 'starlink-vlakec.ics');
         });
       }
     } catch (_) {
@@ -1583,7 +1598,7 @@
     });
   }
 
-  // === ZAVIHEK: LUNA ===
+  // === ZAVIHEK: LUNA (INDIKATOR FAZE + NASLEDNJA POLNA LUNA + OSVETLJENOST) ===
   function renderMoonTab() {
     const box = document.getElementById('sideContent');
     state.moonFactIdx = (state.moonFactIdx + 1) % MOON_FACTS.length;
@@ -1595,16 +1610,25 @@
     const lightSec = (distKm / 299792.458).toFixed(2);
     const nextFull = getNextFullMoon(now);
     const nextFullEnd = new Date(nextFull.getTime() + 60 * 60000);
+    const fullDateShort = nextFull.toLocaleDateString('sl-SI', { day: 'numeric', month: 'numeric' });
+    const fullTimeShort = formatTime(nextFull);
     const isDecSupermoon = nextFull.getFullYear() === 2026 && nextFull.getMonth() === 11 && nextFull.getDate() === 24;
 
     box.innerHTML = `
-      <div class="sat-header">
+      <div class="sat-header" style="margin-bottom:8px;">
         <div>
           <div class="sat-title">${moon.emoji} Luna</div>
-          <div class="sat-sub">Zemljin naravni satelit · Faza: ${moon.name} (${moon.illum}%)</div>
+          <div class="sat-sub">Zemljin naravni satelit</div>
         </div>
-        <span class="badge ${moon.illum >= 85 ? 'badge-visible' : 'badge-sunlit'}">${moon.illum}% osvetljena</span>
       </div>
+
+      <!-- PREGLEDNI INDIKATORJI: FAZA -> POLNA LUNA -> OSVETLJENOST -->
+      <div class="moon-pill-bar">
+        <span class="badge badge-sunlit">${moon.emoji} Faza: ${moon.shortName}</span>
+        <span class="badge badge-visible">🌕 Polna: ${fullDateShort} (${fullTimeShort})</span>
+        <span class="badge ${moon.illum >= 85 ? 'badge-visible' : 'badge-shadow'}">💡 ${moon.illum}% osvetljena</span>
+      </div>
+
       <div class="photo-box" id="moonPhotoBox">
         <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Lune...</span>
       </div>
@@ -1628,7 +1652,7 @@
         </div>
         <div class="metric">
           <div class="metric-label">Naslednja polna luna</div>
-          <div class="metric-val">${formatDayLabel(nextFull)} · ${formatTime(nextFull)}</div>
+          <div class="metric-val">${formatDayLabel(nextFull)} · ${fullTimeShort}</div>
           <div class="metric-hint">${isDecSupermoon ? '🎄 Božična Superluna (~356.740 km!)' : formatRelativeTime(nextFull)}</div>
         </div>
         <div class="metric">
@@ -1690,7 +1714,7 @@
       downloadIcsEvent(
         `🌕 Polna luna${isDecSupermoon ? ' (Božična Superluna!)' : ''}`,
         nextFull, nextFullEnd,
-        `Polna luna bo ob ${formatTime(nextFull)}. Poglej v nebo, če bo jasno!`,
+        `Polna luna bo ob ${fullTimeShort}. Poglej v nebo, če bo jasno!`,
         'polna-luna.ics'
       );
     });
@@ -1919,7 +1943,6 @@
     if (state.computeTimer) clearInterval(state.computeTimer);
     state.computeTimer = setInterval(() => {
       recomputePositions();
-      // Samodejno osveži orbite v ozadju na 2 uri, če ostane stran odprta
       if (state.lastRefreshTs && !state.isRefreshing && Date.now() - state.lastRefreshTs >= CACHE_MAX_AGE_MS && state.simSpeed === 1) {
         loadAllLayers(true);
       }
