@@ -1766,7 +1766,7 @@
     }
   }
 
-  function renderVoyagerTab() {
+function renderVoyagerTab() {
     const box = document.getElementById('sideContent');
     state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
     const fact = VOYAGER_FACTS[state.voyagerFactIdx];
@@ -1780,9 +1780,8 @@
 
       <div class="kid-box">
         <strong>🛸 Najbolj oddaljen človeški izdelek v vesolju!</strong>
-        <div style="font-size:0.83rem; margin-top:2px;">
-          Izstreljen <strong>5. 9. 1977</strong> · <strong>18. 11. 2026</strong> dosegel 1 svetlobni dan od Zemlje!
-        </div>
+        <div style="font-size:0.83rem; margin-top:3px;">🚀 Izstreljen: <b style="color:#fff;">5. 9. 1977</b></div>
+        <div style="font-size:0.83rem; margin-top:2px;">🏁 <b style="color:#fff;">18. 11. 2026:</b> 1 svetlobni dan od Zemlje!</div>
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(56,189,248,0.2);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
             <span class="badge badge-hot" id="voyLiveBadge">🟢 Live status: Aktiven</span>
@@ -1906,7 +1905,7 @@
         badge.textContent = '⚠️ Novo poročilo!';
       }
       const shortSum = art.summary ? `<div style="font-size:0.74rem; color:#94a3b8; margin-top:2px;">${art.summary.slice(0, 145).trim()}…</div>` : '';
-      line.innerHTML = `📰 <strong>${pubDate.toLocaleDateString('sl-SI')} (${art.news_site || 'Novica'}):</strong> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>${shortSum}`;
+      line.innerHTML = `📰 <b style="color:#e2e8f0;">${pubDate.toLocaleDateString('sl-SI')} (${art.news_site || 'Novica'}):</b> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>${shortSum}`;
     });
   }
 
