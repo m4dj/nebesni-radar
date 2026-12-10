@@ -1740,6 +1740,29 @@
     };
   }
 
+  async function fetchVoyagerLiveNews() {
+    const cacheKey = 'sfnews_voyager1_v1';
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (Date.now() - p.ts < 6 * 3600 * 1000) return p.data;
+      }
+    } catch (_) {}
+    try {
+      const res = await fetch('https://api.spaceflightnewsapi.net/v4/articles/?search=Voyager%201&limit=1');
+      if (!res.ok) return null;
+      const json = await res.json();
+      const art = json?.results?.[0] || null;
+      if (art) {
+        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: art })); } catch (_) {}
+      }
+      return art;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function renderVoyagerTab() {
     const box = document.getElementById('sideContent');
     state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
@@ -1751,10 +1774,25 @@
       <div class="photo-box" id="voyagerPhotoBox">
         <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo plovila...</span>
       </div>
+
       <div class="kid-box">
-        <strong>🛸 Najbolj oddaljen človeški izdelek v vesolju!</strong>
-        Izstreljen 5. septembra 1977. Prav <strong>18. novembra 2026</strong> je dosegel mejnik: <strong>1 svetlobni dan od Zemlje</strong>! Radijski signal do njega potuje več kot 24 ur.
+        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.86rem;">
+          🛸 <strong>18. 11. 2026:</strong> 1 svetlobni dan od Zemlje!
+        </div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(56,189,248,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="badge badge-hot" id="voyLiveBadge">🟢 Live status: Aktiven</span>
+            <span style="font-size:0.74rem; color:var(--muted);">Delujeta še 2/10 instrumentov (MAG, PWS)</span>
+          </div>
+          <div style="font-size:0.81rem; color:#cbd5e1;" id="voyStatusText">
+            Pošilja podatke na Zemljo (signal potuje 24h+). Zaradi upadanja baterije (~4 W/leto) sta aktivna le še zadnja 2 instrumenta.
+          </div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;" id="voyNewsLine">
+            📰 Preverjam zadnje novice...
+          </div>
+        </div>
       </div>
+
       <div class="did-you-know">
         <div class="dyk-top">
           <span class="dyk-label">💡 Ali ste vedeli?</span>
@@ -1763,6 +1801,7 @@
         <div class="dyk-q" id="voyFactQ">${fact.q}</div>
         <div class="dyk-a" id="voyFactA">${fact.a}</div>
       </div>
+
       <div class="voyager-map">
         <div style="font-size:0.74rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">3D pogled: Osončje → Medzvezdni prostor → Zvezda Gliese 445</div>
         <svg viewBox="0 0 380 145" style="width:100%; height:auto; display:block;">
@@ -1797,6 +1836,7 @@
           <text x="346" y="38" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">Gliese 445</text>
         </svg>
       </div>
+
       <div class="metrics">
         <div class="metric" style="grid-column: span 2;">
           <div class="metric-label">Oddaljenost od Zemlje (v živo)</div>
@@ -1844,6 +1884,24 @@
       pBox.innerHTML = photo
         ? `<img src="${photo.url}" alt="Voyager 1" /><span class="photo-caption">Wikipedia: ${photo.title}</span>`
         : `<div style="text-align:center; color:var(--muted); font-size:0.85rem;">🛸 NASA / JPL Voyager 1</div>`;
+    });
+
+    fetchVoyagerLiveNews().then(art => {
+      const line = document.getElementById('voyNewsLine');
+      const badge = document.getElementById('voyLiveBadge');
+      if (!line || state.activeTab !== 'voyager') return;
+      if (!art) {
+        line.textContent = '📰 Vir novic trenutno ni dosegljiv.';
+        return;
+      }
+      const pubDate = new Date(art.published_at);
+      const ageDays = (Date.now() - pubDate.getTime()) / 86400000;
+      const isAlertWord = /glitch|offline|lost|shut\s?down|fail|silent|end|malfunction|anomaly/i.test(art.title || '');
+      if (badge && ageDays <= 14 && isAlertWord) {
+        badge.className = 'badge badge-visible';
+        badge.textContent = '⚠️ Novo poročilo!';
+      }
+      line.innerHTML = `📰 <strong>${pubDate.toLocaleDateString('sl-SI')}:</strong> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>`;
     });
   }
 
