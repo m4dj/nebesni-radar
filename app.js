@@ -1740,8 +1740,8 @@
     };
   }
 
-  async function fetchVoyagerLiveNews() {
-    const cacheKey = 'sfnews_voyager1_v1';
+ async function fetchVoyagerLiveNews() {
+    const cacheKey = 'sfnews_voyager1_v2';
     try {
       const raw = localStorage.getItem(cacheKey);
       if (raw) {
@@ -1750,10 +1750,13 @@
       }
     } catch (_) {}
     try {
-      const res = await fetch('https://api.spaceflightnewsapi.net/v4/articles/?search=Voyager%201&limit=1');
+      const res = await fetch('https://api.spaceflightnewsapi.net/v4/articles/?search=Voyager%201&limit=10');
       if (!res.ok) return null;
-      const json = await res.json();
-      const art = json?.results?.[0] || null;
+      const results = (await res.json())?.results || [];
+      // Preskočimo "APOD" slike dneva in poiščemo pravi članek o Voyagerju 1
+      const art = results.find(a => !/^APOD:/i.test(a.title) && /voyager\s*1/i.test(`${a.title} ${a.summary || ''}`))
+        || results.find(a => !/^APOD:/i.test(a.title) && /voyager/i.test(a.title || ''))
+        || null;
       if (art) {
         try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: art })); } catch (_) {}
       }
@@ -1776,8 +1779,9 @@
       </div>
 
       <div class="kid-box">
-        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.86rem;">
-          🛸 <strong>18. 11. 2026:</strong> 1 svetlobni dan od Zemlje!
+        <strong>🛸 Najbolj oddaljen človeški izdelek v vesolju!</strong>
+        <div style="font-size:0.83rem; margin-top:2px;">
+          Izstreljen <strong>5. 9. 1977</strong> · <strong>18. 11. 2026</strong> dosegel 1 svetlobni dan od Zemlje!
         </div>
         <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(56,189,248,0.2);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
@@ -1787,8 +1791,8 @@
           <div style="font-size:0.81rem; color:#cbd5e1;" id="voyStatusText">
             Pošilja podatke na Zemljo (signal potuje 24h+). Zaradi upadanja baterije (~4 W/leto) sta aktivna le še zadnja 2 instrumenta.
           </div>
-          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;" id="voyNewsLine">
-            📰 Preverjam zadnje novice...
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:5px;" id="voyNewsLine">
+            📰 Preverjam zadnje novice o misiji...
           </div>
         </div>
       </div>
@@ -1891,17 +1895,18 @@
       const badge = document.getElementById('voyLiveBadge');
       if (!line || state.activeTab !== 'voyager') return;
       if (!art) {
-        line.textContent = '📰 Vir novic trenutno ni dosegljiv.';
+        line.textContent = '📰 Trenutno ni novih izrednih poročil o Voyagerju 1.';
         return;
       }
       const pubDate = new Date(art.published_at);
       const ageDays = (Date.now() - pubDate.getTime()) / 86400000;
-      const isAlertWord = /glitch|offline|lost|shut\s?down|fail|silent|end|malfunction|anomaly/i.test(art.title || '');
+      const isAlertWord = /glitch|offline|lost|shut\s?down|fail|silent|malfunction|anomaly/i.test(art.title || '');
       if (badge && ageDays <= 14 && isAlertWord) {
         badge.className = 'badge badge-visible';
         badge.textContent = '⚠️ Novo poročilo!';
       }
-      line.innerHTML = `📰 <strong>${pubDate.toLocaleDateString('sl-SI')}:</strong> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>`;
+      const shortSum = art.summary ? `<div style="font-size:0.74rem; color:#94a3b8; margin-top:2px;">${art.summary.slice(0, 145).trim()}…</div>` : '';
+      line.innerHTML = `📰 <strong>${pubDate.toLocaleDateString('sl-SI')} (${art.news_site || 'Novica'}):</strong> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>${shortSum}`;
     });
   }
 
