@@ -1,3 +1,407 @@
+:root {
+  --bg: #050912;
+  --panel: #0b1322;
+  --panel-2: #111c33;
+  --border: #1f3050;
+  --text: #e6eefc;
+  --muted: #889ec2;
+  --accent: #38bdf8;
+  --gold: #fbbf24;
+  --station: #f472b6;
+  --debris: #fb923c;
+  --green: #34d399;
+  --danger: #f87171;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at 20% 8%, #101e38 0%, var(--bg) 62%);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.app-shell { max-width: 1280px; margin: 0 auto; padding: 14px 18px 28px; }
+
+.hero-header {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap;
+  align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 12px 22px 16px; border-radius: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(125deg, rgba(14, 26, 48, 0.96) 0%, rgba(8, 14, 26, 0.98) 100%);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 189, 248, 0.06);
+  margin-bottom: 10px;
+}
+
+.hero-bg-photo {
+  position: absolute; top: -4px; right: 6%; width: 310px; height: 145px;
+  pointer-events: none; opacity: 0; transition: opacity 0.8s ease;
+  -webkit-mask-image: radial-gradient(ellipse at 62% 50%, rgba(0,0,0,0.98) 25%, rgba(0,0,0,0) 76%);
+  mask-image: radial-gradient(ellipse at 62% 50%, rgba(0,0,0,0.98) 25%, rgba(0,0,0,0) 76%);
+}
+.hero-bg-photo.loaded { opacity: 0.44; }
+.hero-bg-photo img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.25) contrast(1.1); }
+@media (max-width: 680px) { .hero-bg-photo { right: -16px; width: 225px; } .hero-bg-photo.loaded { opacity: 0.36; } }
+
+.hero-left { position: relative; z-index: 2; padding-top: 1px; }
+.brand-row { display: flex; align-items: center; gap: 10px; }
+.live-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 10px var(--green); animation: pulseDot 2s infinite;
+}
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+.shimmer-title {
+  font-size: 1.46rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.15;
+  background: linear-gradient(110deg, #e6eefc 0%, #e6eefc 38%, #ffffff 48%, #7dd3fc 52%, #e6eefc 62%, #e6eefc 100%);
+  background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 5.5s linear infinite;
+}
+@keyframes titleShimmer { 0% { background-position: 180% 0; } 100% { background-position: -80% 0; } }
+
+.sub-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.76rem; color: var(--muted); }
+.version-tag { color: rgba(136, 158, 194, 0.88); background: rgba(255, 255, 255, 0.04); padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); }
+.refresh-tag { color: var(--muted); }
+
+.controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; align-self: center; }
+
+button {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 11px; font-size: 0.82rem; cursor: pointer; transition: all 0.16s ease;
+}
+button:hover { border-color: var(--accent); }
+.btn-sm { padding: 5px 9px; font-size: 0.77rem; }
+.btn-xs { padding: 2px 7px; font-size: 0.74rem; }
+
+.btn-cam { background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.55); color: #fecaca; font-weight: 600; }
+.btn-cam:hover { border-color: var(--danger); background: rgba(248, 113, 113, 0.28); }
+
+button.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.active-pink { background: rgba(244, 114, 182, 0.2); border-color: var(--station); color: #fff; font-weight: 600; }
+button.active-green { background: rgba(52, 211, 153, 0.18); border-color: var(--green); color: #fff; font-weight: 600; }
+button.active-gold { background: rgba(251, 191, 36, 0.2); border-color: var(--gold); color: #fff; font-weight: 600; }
+
+.layer-btn.active { animation: layerGlow 2.4s ease-in-out infinite; }
+@keyframes layerGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); border-color: var(--accent); }
+  50% { box-shadow: 0 0 10px 1px rgba(56, 189, 248, 0.45); border-color: #7dd3fc; }
+}
+
+.loc-badge { font-size: 0.79rem; color: var(--muted); padding: 6px 10px; background: rgba(5, 9, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; }
+
+.iss-strip {
+  padding: 11px 16px; border-radius: 13px; margin-bottom: 10px;
+  background: linear-gradient(95deg, rgba(244, 114, 182, 0.14), rgba(11, 19, 34, 0.96) 55%);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+}
+.iss-strip.live-now {
+  border-color: var(--station);
+  background: linear-gradient(95deg, rgba(244, 114, 182, 0.26), rgba(56, 189, 248, 0.14));
+  box-shadow: 0 0 22px rgba(244, 114, 182, 0.22);
+}
+.iss-strip-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px solid rgba(244, 114, 182, 0.18);
+}
+.iss-brand { display: flex; align-items: center; gap: 8px; }
+.iss-mini-svg { width: 32px; height: 20px; filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.6)); flex-shrink: 0; }
+.iss-title-glow {
+  font-size: 1rem; font-weight: 800; letter-spacing: 0.08em;
+  background: linear-gradient(110deg, #fbcfe8 0%, #f472b6 45%, #ffffff 50%, #f472b6 55%, #fbcfe8 100%);
+  background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 4.5s linear infinite;
+}
+.iss-subtitle { font-size: 0.77rem; color: var(--muted); }
+.iss-strip-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.86rem; }
+.iss-subline { margin-top: 3px; font-size: 0.81rem; color: #cbd5e1; }
+.iss-strip-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* STRNJENA VRSTICA ZA NASLEDNJIH 24 UR */
+.next24-bar {
+  padding: 8px 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: rgba(11, 19, 34, 0.85);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.next24-bar.has-event {
+  color: #fef3c7;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(11, 19, 34, 0.94));
+}
+.next24-bar.clickable { cursor: pointer; }
+.next24-bar.clickable:hover { border-color: var(--gold); }
+
+main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+@media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 15px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.radar-header-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(244, 114, 182, 0.2);
+}
+.radar-brand { display: flex; align-items: center; gap: 8px; }
+.radar-mini-svg { width: 28px; height: 22px; filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.55)); }
+.radar-title-glow {
+  font-size: 1.02rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  background: linear-gradient(110deg, #fbcfe8 0%, #f472b6 45%, #ffffff 50%, #f472b6 55%, #fbcfe8 100%);
+  background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 5s linear infinite;
+}
+.radar-subtitle { font-size: 0.76rem; color: var(--muted); }
+.radar-count-pill {
+  font-size: 0.76rem; color: var(--text); padding: 3px 9px; border-radius: 999px;
+  background: rgba(17, 28, 51, 0.85); border: 1px solid var(--border);
+}
+
+.radar-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pill-group { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+.pill-group button { border: none; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; color: var(--muted); }
+.pill-group button.active { background: var(--panel-2); color: #fff; }
+
+.layer-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.layer-pills button { padding: 5px 8px; font-size: 0.77rem; opacity: 0.62; }
+.layer-pills button.active { opacity: 1; }
+
+.radar-tools-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; margin-bottom: 10px; }
+
+.radar-wrap {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 620px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+canvas#radar { width: 100%; height: 100%; display: block; cursor: crosshair; border-radius: 50%; }
+
+.radar-overlay-btn {
+  position: absolute; font-size: 0.78rem; padding: 6px 10px; opacity: 0.9;
+  background: rgba(11, 19, 34, 0.85); backdrop-filter: blur(4px);
+}
+.top-right { top: 6px; right: 6px; font-size: 1rem; padding: 4px 9px; }
+.bottom-right { bottom: 6px; right: 6px; }
+
+.zoom-controls {
+  position: absolute; bottom: 6px; left: 6px; display: flex; gap: 4px;
+}
+.zoom-controls .radar-overlay-btn { position: static; font-size: 0.76rem; padding: 4px 8px; }
+
+.compass-hud {
+  position: absolute; top: 6px; left: 6px; font-size: 0.74rem; padding: 4px 8px;
+  border-radius: 6px; background: rgba(5, 9, 18, 0.84); border: 1px solid var(--border); color: var(--green); display: none;
+}
+.compass-hud.show { display: block; }
+
+.radar-tip-line {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(5, 9, 18, 0.72);
+  border: 1px solid rgba(31, 48, 80, 0.65);
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.radar-card.is-fullscreen,
+.radar-card:fullscreen {
+  position: fixed !important; inset: 0 !important; z-index: 999 !important;
+  border-radius: 0 !important; display: flex; flex-direction: column; justify-content: space-between;
+  background: #04070e !important; padding: 10px 14px !important; overflow: hidden;
+}
+.radar-card.is-fullscreen .radar-wrap,
+.radar-card:fullscreen .radar-wrap { flex: 1; max-height: none; width: min(80vh, 94vw); height: min(80vh, 94vw); }
+.radar-card.is-fullscreen .sun-widget,
+.radar-card:fullscreen .sun-widget { display: none; }
+
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; font-size: 0.78rem; color: var(--muted); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.dot-swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.triangle-swatch {
+  width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-bottom: 9px solid var(--debris); display: inline-block;
+}
+
+.sun-widget {
+  margin-top: 12px; padding: 11px 14px 12px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.08), rgba(5, 9, 18, 0.96) 74%);
+  border: 1px solid rgba(251, 191, 36, 0.26);
+  box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.04);
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+}
+.sun-widget-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 6px; border-bottom: 1px solid rgba(251, 191, 36, 0.14);
+}
+.sun-widget-title { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.05em; color: var(--gold); }
+.sun-widget-clock {
+  font-size: 0.84rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums;
+  padding: 2px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+}
+.sun-arc-wrap { display: flex; justify-content: center; width: 100%; }
+.sun-details { width: 100%; max-width: 380px; }
+.sun-times {
+  display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted);
+  padding: 4px 10px; border-radius: 8px; background: rgba(17, 28, 51, 0.55); border: 1px solid rgba(31, 48, 80, 0.7);
+  margin-bottom: 6px;
+}
+.sun-times strong { color: var(--gold); }
+.sun-status-row { display: flex; justify-content: center; align-items: center; font-size: 0.81rem; color: #cbd5e1; }
+
+.panel-header-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 11px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.side-panel.is-collapsed .panel-header-bar { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+.side-panel.is-collapsed #panelBody { display: none; }
+
+.panel-title-wrap { display: flex; align-items: center; gap: 8px; }
+.panel-title-glow {
+  font-size: 1.02rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  background: linear-gradient(110deg, #bae6fd 0%, #38bdf8 45%, #ffffff 50%, #38bdf8 55%, #bae6fd 100%);
+  background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: titleShimmer 6s linear infinite;
+}
+
+.cmd-deck {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 8px; margin-bottom: 14px;
+  border-radius: 12px; background: linear-gradient(180deg, #050a14 0%, #070e1d 100%);
+  border: 1px solid rgba(56, 189, 248, 0.2); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+.cmd-key {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 8px 4px 7px; border-radius: 9px; border: 1px solid rgba(31, 48, 80, 0.9);
+  background: linear-gradient(180deg, #101b33 0%, #0b1324 100%); color: var(--muted);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); transition: all 0.16s ease;
+}
+.cmd-key:hover { border-color: rgba(56, 189, 248, 0.45); color: var(--text); transform: translateY(-1px); }
+.cmd-led {
+  position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(136, 158, 194, 0.25); transition: all 0.2s ease;
+}
+.cmd-ico { font-size: 1.05rem; line-height: 1.1; }
+.cmd-lbl { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
+.cmd-key.active {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.22) 0%, rgba(14, 30, 58, 0.95) 100%);
+  border-color: var(--accent); color: #ffffff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28), inset 0 0 10px rgba(56, 189, 248, 0.12);
+}
+.cmd-key.active .cmd-led { background: var(--green); box-shadow: 0 0 7px var(--green); }
+
+#sideContent.is-hidden { display: none; }
+
+.inspector-empty { text-align: center; padding: 12px 6px; }
+.inspector-empty h2 { font-size: 1.1rem; margin-bottom: 8px; }
+.inspector-empty p { color: var(--muted); font-size: 0.87rem; margin-bottom: 14px; }
+
+.btn-iss-jump { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; }
+
+.quick-list { text-align: left; margin-top: 10px; }
+.quick-list-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+.quick-list-hint { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; }
+.quick-item {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px;
+  margin-bottom: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; text-align: left;
+}
+.quick-item:hover { border-color: var(--accent); background: var(--panel-2); }
+
+.sat-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.sat-title { font-size: 1.16rem; font-weight: 700; }
+.sat-sub { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+
+.moon-pill-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+.badge {
+  font-size: 0.7rem; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+  text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+}
+.badge-visible { background: rgba(251, 191, 36, 0.18); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.45); }
+.badge-sunlit  { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
+.badge-shadow  { background: rgba(132, 153, 189, 0.14); color: var(--muted); border: 1px solid var(--border); }
+.badge-hot     { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.45); }
+.badge-danger  { background: rgba(248, 113, 113, 0.2); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.55); }
+
+.photo-box {
+  width: 100%; height: 180px; border-radius: 10px; overflow: hidden; background: #070c16;
+  border: 1px solid var(--border); margin-bottom: 12px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-caption {
+  position: absolute; bottom: 6px; right: 8px; font-size: 0.67rem;
+  background: rgba(6, 10, 18, 0.8); padding: 2px 7px; border-radius: 5px; color: var(--muted);
+}
+
+.kid-box {
+  background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 10px; padding: 11px 13px; margin-bottom: 12px; font-size: 0.86rem;
+}
+.kid-box strong { color: var(--accent); display: block; margin-bottom: 3px; font-size: 0.77rem; text-transform: uppercase; }
+.fun-fact { margin-top: 6px; font-size: 0.81rem; color: #cbd5e1; }
+
+.did-you-know {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(56, 189, 248, 0.07));
+  border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 10px; padding: 11px 13px; margin-bottom: 12px;
+}
+.dyk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dyk-label { font-size: 0.76rem; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.05em; }
+.dyk-q { font-weight: 700; font-size: 0.9rem; color: #fff; margin-bottom: 4px; }
+.dyk-a { font-size: 0.82rem; color: #cbd5e1; }
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+.metric-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+.metric-val { font-size: 0.96rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.metric-hint { font-size: 0.72rem; color: var(--muted); }
+
+.passes-box, .info-block, .event-card {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px;
+}
+.passes-title { font-size: 0.77rem; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; font-weight: 700; }
+.pass-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 0; border-top: 1px solid rgba(30, 45, 74, 0.6); font-size: 0.83rem;
+}
+.pass-row:first-of-type { border-top: none; }
+
+.event-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+.event-title { font-weight: 700; font-size: 0.91rem; }
+.event-meta { font-size: 0.76rem; color: var(--accent); margin-bottom: 5px; }
+.event-desc { font-size: 0.81rem; color: #cbd5e1; margin-bottom: 8px; }
+
+.event-card.highlight-event {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+}
+
+.voyager-map {
+  background: radial-gradient(circle at 18% 62%, rgba(251, 191, 36, 0.18), #040811 60%);
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px;
+}
+.voyager-counter { font-size: 1.15rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+.footer-note {
+  margin-top: 16px; padding-top: 8px; font-size: 0.75rem; color: var(--muted);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+```
+
+---
+
+#### 3. `app.js`
+
+```javascript
 (() => {
   const DEG2RAD = Math.PI / 180;
   const RAD2DEG = 180 / Math.PI;
@@ -16,10 +420,14 @@
     showStars: true,
     panelOpen: true,
     activeTab: 'object',
+    highlightedEventId: null,
     skyMirror: true,
     compassOn: false,
     compassHeading: 0,
     hasAbsoluteOrientation: false,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
     issPingOn: false,
     issAboveNotified: false,
     issSat: null,
@@ -46,7 +454,8 @@
     photoCache: new Map(),
     passesCache: new Map(),
     sweepAngle: 0,
-    computeTimer: null
+    computeTimer: null,
+    lastListRefreshMs: 0
   };
 
   window.addEventListener('error', (ev) => {
@@ -69,7 +478,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.8//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.9//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -83,10 +492,10 @@
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
   }
 
-  // === 2. OZVEZDJA ===
+  // === 2. OZVEZDJA (TIER 1 = OSNOVNA, TIER 2 = DODATNA KO SO SATELITI IZKLOPLJENI) ===
   const CONSTELLATIONS = [
     {
-      name: 'Veliki voz',
+      name: 'Veliki voz', tier: 1,
       stars: [
         { ra: 11.062, dec: 61.75, mag: 1.8 }, { ra: 11.031, dec: 56.38, mag: 2.4 },
         { ra: 11.897, dec: 53.69, mag: 2.4 }, { ra: 12.257, dec: 57.03, mag: 3.3 },
@@ -96,7 +505,7 @@
       lines: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]
     },
     {
-      name: 'Mali voz',
+      name: 'Mali voz', tier: 1,
       stars: [
         { ra: 2.530, dec: 89.26, mag: 2.0, label: '★ Severnica' },
         { ra: 17.537, dec: 86.59, mag: 4.3 }, { ra: 16.766, dec: 82.04, mag: 4.2 },
@@ -106,7 +515,7 @@
       lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]
     },
     {
-      name: 'Kasiopeja',
+      name: 'Kasiopeja', tier: 1,
       stars: [
         { ra: 0.153, dec: 59.15, mag: 2.3 }, { ra: 0.675, dec: 56.54, mag: 2.2 },
         { ra: 0.945, dec: 60.72, mag: 2.2 }, { ra: 1.430, dec: 60.24, mag: 2.7 },
@@ -115,43 +524,85 @@
       lines: [[0,1],[1,2],[2,3],[3,4]]
     },
     {
-      name: 'Orion',
+      name: 'Orion', tier: 1,
       stars: [
-        { ra: 5.920, dec: 7.41, mag: 0.5 }, { ra: 5.419, dec: 6.35, mag: 1.6 },
-        { ra: 5.533, dec: -0.30, mag: 2.2 }, { ra: 5.603, dec: -1.20, mag: 1.7 },
-        { ra: 5.679, dec: -1.94, mag: 1.8 }, { ra: 5.796, dec: -9.67, mag: 2.1 },
-        { ra: 5.242, dec: -8.20, mag: 0.2 }
+        { ra: 5.920, dec: 7.41, mag: 0.5, label: 'Betelgeza' },
+        { ra: 5.419, dec: 6.35, mag: 1.6 },
+        { ra: 5.533, dec: -0.30, mag: 1.4, belt: true },
+        { ra: 5.603, dec: -1.20, mag: 1.2, belt: true, label: 'Orionov pas (3 v vrsti)' },
+        { ra: 5.679, dec: -1.94, mag: 1.3, belt: true },
+        { ra: 5.796, dec: -9.67, mag: 2.1 },
+        { ra: 5.242, dec: -8.20, mag: 0.2, label: 'Rigel' }
       ],
       lines: [[0,1],[1,2],[2,3],[3,4],[4,0],[2,6],[6,5],[5,4]]
     },
+    // TIER 2 (prikažejo se, ko izklopiš vse satelite in gledaš samo Ozvezdja!)
     {
-      name: 'Labod',
+      name: 'Labod', tier: 2,
       stars: [
-        { ra: 20.690, dec: 45.28, mag: 1.2 }, { ra: 20.370, dec: 40.26, mag: 2.2 },
-        { ra: 19.512, dec: 27.96, mag: 3.1 }, { ra: 19.750, dec: 45.13, mag: 2.9 },
-        { ra: 20.770, dec: 33.97, mag: 2.5 }
+        { ra: 20.690, dec: 45.28, mag: 1.2, label: 'Deneb' },
+        { ra: 20.370, dec: 40.26, mag: 2.2 }, { ra: 19.512, dec: 27.96, mag: 3.1 },
+        { ra: 19.750, dec: 45.13, mag: 2.9 }, { ra: 20.770, dec: 33.97, mag: 2.5 }
       ],
       lines: [[0,1],[1,2],[3,1],[1,4]]
     },
     {
-      name: 'Lev',
+      name: 'Lev', tier: 2,
       stars: [
-        { ra: 10.140, dec: 11.97, mag: 1.4 }, { ra: 10.122, dec: 16.76, mag: 3.5 },
-        { ra: 10.333, dec: 19.84, mag: 2.2 }, { ra: 10.278, dec: 23.42, mag: 3.4 },
-        { ra: 9.880, dec: 26.01, mag: 3.9 }, { ra: 9.764, dec: 23.77, mag: 3.0 },
-        { ra: 11.235, dec: 20.52, mag: 2.6 }, { ra: 11.237, dec: 15.43, mag: 3.3 },
-        { ra: 11.818, dec: 14.57, mag: 2.1 }
+        { ra: 10.140, dec: 11.97, mag: 1.4, label: 'Regul' },
+        { ra: 10.122, dec: 16.76, mag: 3.5 }, { ra: 10.333, dec: 19.84, mag: 2.2 },
+        { ra: 10.278, dec: 23.42, mag: 3.4 }, { ra: 9.880, dec: 26.01, mag: 3.9 },
+        { ra: 9.764, dec: 23.77, mag: 3.0 }, { ra: 11.235, dec: 20.52, mag: 2.6 },
+        { ra: 11.237, dec: 15.43, mag: 3.3 }, { ra: 11.818, dec: 14.57, mag: 2.1 }
       ],
       lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,8],[8,7],[7,0],[6,7]]
+    },
+    {
+      name: 'Dvojčka', tier: 2,
+      stars: [
+        { ra: 7.577, dec: 31.89, mag: 1.6, label: 'Kastor' },
+        { ra: 7.755, dec: 28.03, mag: 1.1, label: 'Poluks' },
+        { ra: 7.335, dec: 21.98, mag: 3.5 }, { ra: 6.629, dec: 16.40, mag: 1.9 },
+        { ra: 6.383, dec: 22.51, mag: 2.9 }, { ra: 6.732, dec: 25.13, mag: 3.0 }
+      ],
+      lines: [[0,1],[1,2],[2,3],[0,5],[5,4]]
+    },
+    {
+      name: 'Bik', tier: 2,
+      stars: [
+        { ra: 4.599, dec: 16.51, mag: 0.9, label: 'Aldebaran' },
+        { ra: 4.477, dec: 15.96, mag: 3.4 }, { ra: 4.330, dec: 15.63, mag: 3.6 },
+        { ra: 4.478, dec: 19.18, mag: 3.5 }, { ra: 5.627, dec: 21.14, mag: 3.0 },
+        { ra: 5.438, dec: 28.61, mag: 1.7 },
+        { ra: 3.791, dec: 24.11, mag: 2.8, label: 'Plejade' }
+      ],
+      lines: [[0,1],[1,2],[2,3],[3,5],[0,4]]
+    },
+    {
+      name: 'Voznik', tier: 2,
+      stars: [
+        { ra: 5.278, dec: 46.00, mag: 0.1, label: 'Kapela' },
+        { ra: 5.992, dec: 44.95, mag: 1.9 }, { ra: 5.995, dec: 37.21, mag: 2.6 },
+        { ra: 5.438, dec: 28.61, mag: 1.7 }, { ra: 4.950, dec: 33.17, mag: 2.7 }
+      ],
+      lines: [[0,1],[1,2],[2,3],[3,4],[4,0]]
+    },
+    {
+      name: 'Veliki pes', tier: 2,
+      stars: [
+        { ra: 6.752, dec: -16.71, mag: -1.4, label: '★ Sirij' },
+        { ra: 6.378, dec: -17.96, mag: 2.0 }, { ra: 6.977, dec: -28.97, mag: 1.5 },
+        { ra: 7.140, dec: -26.39, mag: 1.8 }, { ra: 7.402, dec: -29.30, mag: 2.4 }
+      ],
+      lines: [[0,1],[0,3],[3,2],[3,4]]
     }
   ];
 
   const GUIDE_STARS = [
-    { name: 'Sirij', ra: 6.752, dec: -16.71 },
-    { name: 'Vega', ra: 18.616, dec: 38.78 },
-    { name: 'Kapela', ra: 5.278, dec: 46.00 },
-    { name: 'Arktur', ra: 14.261, dec: 19.18 },
-    { name: 'Altair', ra: 19.846, dec: 8.87 }
+    { name: '★ Sirij', ra: 6.752, dec: -16.71 },
+    { name: '★ Vega', ra: 18.616, dec: 38.78 },
+    { name: '★ Kapela', ra: 5.278, dec: 46.00 },
+    { name: '★ Arktur', ra: 14.261, dec: 19.18 }
   ];
 
   function raDecToHorizontal(raHours, decDeg, gmstRad, latDeg, lonDeg) {
@@ -227,7 +678,6 @@
     ctx.clearRect(0, 0, w, h);
 
     const cx = w / 2, cy = h - 14, r = 68;
-
     const hGrad = ctx.createLinearGradient(cx - r - 34, cy, cx + r + 34, cy);
     hGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
     hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.52)');
@@ -262,7 +712,6 @@
       glow.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
-
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
@@ -283,7 +732,7 @@
     }
   }
 
-  // === 4. ZANIMIVOSTI ZA OTROKE ===
+  // === 4. ZANIMIVOSTI ===
   const VOYAGER_FACTS = [
     { q: 'Kaj Voyager 1 nosi za vesoljce na svoji "Zlati plošči"?', a: 'Pozdrave v 55 jezikih (tudi glasbo Bacha, Mozarta in Chucka Berryja), zvoke kitov, dežja, otroškega smeha ter zemljevid, kako najti Zemljo!' },
     { q: 'Zakaj ima Voyager 1 ugasnjeno kamero?', a: 'Da prihrani dragoceno elektriko! Njegova zadnja slika je bila slavna "Bleda modra pika" leta 1990 – fotografija Zemlje z razdalje 6 milijard km.' },
@@ -319,7 +768,7 @@
     { q: 'Kakšna je temperatura na Luni?', a: 'Ker nima atmosfere kot odeje, je tam ekstremno: podnevi na soncu je kar +120 °C, ponoči v senci pa pade na ledenih −130 °C!' }
   ];
 
-  // === 5. LUNA MATEMATIKA ===
+  // === 5. LUNA IN DOGODKI V NASLEDNJIH 24 URAH ===
   function getMoonPhaseInfo(date) {
     const refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0), synodic = 29.530588853;
     const age = (((date.getTime() - refNewMoon) / 86400000 % synodic) + synodic) % synodic;
@@ -337,20 +786,13 @@
   }
 
   function getMoonDistanceKm(date) {
-    const jd = date.getTime() / 86400000 + 2440587.5;
-    const n = jd - 2451545.0;
-    const Mm = (134.963 + 13.064993 * n) * DEG2RAD;
-    const D = (297.850 + 12.190749 * n) * DEG2RAD;
-    return 385000.56
-      - 20905.355 * Math.cos(Mm)
-      - 3699.111 * Math.cos(2 * D - Mm)
-      - 2955.968 * Math.cos(2 * D)
-      - 569.925 * Math.cos(2 * Mm);
+    const jd = date.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
+    const Mm = (134.963 + 13.064993 * n) * DEG2RAD, D = (297.850 + 12.190749 * n) * DEG2RAD;
+    return 385000.56 - 20905.355 * Math.cos(Mm) - 3699.111 * Math.cos(2 * D - Mm) - 2955.968 * Math.cos(2 * D) - 569.925 * Math.cos(2 * Mm);
   }
 
   function getNextFullMoon(now) {
-    const refFullMs = Date.UTC(2026, 11, 24, 1, 28, 0);
-    const synMs = 29.530588853 * 86400000;
+    const refFullMs = Date.UTC(2026, 11, 24, 1, 28, 0), synMs = 29.530588853 * 86400000;
     let t = refFullMs;
     while (t > now.getTime() + synMs) t -= synMs;
     while (t <= now.getTime()) t += synMs;
@@ -365,6 +807,61 @@
     { id: 'solar-aug-2027', title: '☀️ Delni Sončev mrk v Sloveniji!', start: '2027-08-02T10:00:00', end: '2027-08-02T12:30:00', dateLabel: '2. avgust 2027 (dopoldne)', where: 'Proti Soncu – OBVEZNO z zaščitnimi očali!', desc: 'Redek nebesni spektakel: v Sloveniji bo Luna zakrila velik del Sonca (~50 %).' },
     { id: 'perseids-2027', title: '🌠 Poletni utrinki Perzeidi', start: '2027-08-12T22:30:00', end: '2027-08-13T04:00:00', dateLabel: '12.–13. avgust 2027', where: 'Po celem nebu (izvir iz Kasiopeje).', desc: 'Priljubljene poletne zvezde padalice ("Solze sv. Lovrenca").' }
   ];
+
+  function updateNext24Banner() {
+    const bar = document.getElementById('next24Bar');
+    if (!bar) return;
+    const now = new Date();
+    const nowMs = now.getTime();
+    const horizonMs = nowMs + 24 * 3600 * 1000;
+
+    // 1. Preveri dogodke iz Novičk v naslednjih 24 urah (ali prav zdaj aktivne)
+    const activeOrSoon = ASTRONOMICAL_EVENTS
+      .map(ev => ({ ...ev, startMs: new Date(ev.start).getTime(), endMs: new Date(ev.end).getTime(), isNewsEvent: true }))
+      .filter(ev => ev.endMs > nowMs && ev.startMs <= horizonMs)
+      .sort((a, b) => a.startMs - b.startMs);
+
+    // 2. Dodaj Polno luno, če nastopi v naslednjih 24 urah
+    const nextFull = getNextFullMoon(now);
+    const fullStart = nextFull.getTime();
+    const fullEnd = fullStart + 2 * 3600 * 1000;
+    if (fullStart > nowMs && fullStart <= horizonMs) {
+      activeOrSoon.push({
+        id: 'full-moon-24h',
+        title: `🌕 Polna luna ob ${formatTime(nextFull)}`,
+        startMs: fullStart,
+        endMs: fullEnd,
+        isNewsEvent: false
+      });
+      activeOrSoon.sort((a, b) => a.startMs - b.startMs);
+    }
+
+    if (activeOrSoon.length === 0) {
+      bar.className = 'next24-bar';
+      bar.onclick = null;
+      bar.innerHTML = `<span>⏳ <strong>Naslednjih 24 ur:</strong> Ni posebnih nebesnih dogodkov (mrk, polna luna, meteorski dež).</span>`;
+      return;
+    }
+
+    const ev = activeOrSoon[0];
+    const isNow = ev.startMs <= nowMs;
+    const whenTxt = isNow ? 'PRAV ZDAJ!' : `začne ${formatRelativeTime(new Date(ev.startMs))} (ob ${formatTime(new Date(ev.startMs))})`;
+
+    bar.className = ev.isNewsEvent ? 'next24-bar has-event clickable' : 'next24-bar has-event';
+    bar.innerHTML = `
+      <span>⏳ <strong>V naslednjih 24 urah:</strong> ${ev.title} · <em>${whenTxt}</em></span>
+      ${ev.isNewsEvent ? `<span style="font-size:0.76rem; color:var(--gold); font-weight:700;">Odpri v Novičkah →</span>` : ''}
+    `;
+
+    bar.onclick = ev.isNewsEvent ? () => {
+      state.highlightedEventId = ev.id;
+      switchTab('news', true, true);
+      setTimeout(() => {
+        const el = document.getElementById(`ev-${ev.id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    } : null;
+  }
 
   // === 6. ZVOK ===
   let audioCtx = null;
@@ -468,9 +965,9 @@
     return `čez ${Math.floor(hrs / 24)} dni`;
   }
 
-  // === 9. CELESTRAK NALAGANJE ===
+  // === 9. CELESTRAK NALAGANJE (BREZ FIKSNIH GEO SATELITOV) ===
   async function fetchCelesTrakGroup(group, forceFresh = false) {
-    const cacheKey = `celestrak_v3_${group}`;
+    const cacheKey = `celestrak_v4_${group}`;
     let staleBackup = null;
     try {
       const raw = localStorage.getItem(cacheKey);
@@ -493,7 +990,8 @@
         state.starlinkAllRecords = records;
         records = [...records].sort((a, b) => (b.MEAN_MOTION || 0) - (a.MEAN_MOTION || 0)).slice(0, 180);
       } else {
-        records = records.slice(0, 180);
+        // Izločimo geostacionarne satelite (MEAN_MOTION < 2.0), da so na radarju le premikajoči objekti
+        records = records.filter(r => (r.MEAN_MOTION || 0) >= 2.0).slice(0, 180);
       }
       const ts = Date.now();
       try { localStorage.setItem(cacheKey, JSON.stringify({ ts, data: records })); } catch (_) {}
@@ -506,13 +1004,9 @@
 
   function updateRefreshHeader() {
     const el = document.getElementById('refreshInfo');
-    if (state.isRefreshing) {
-      el.textContent = '🔄 Posodabljam podatke s strežnika...';
-      return;
-    }
+    if (state.isRefreshing) { el.textContent = '🔄 Posodabljam podatke s strežnika...'; return; }
     if (!state.lastRefreshTs) return;
-    const last = new Date(state.lastRefreshTs);
-    const next = new Date(state.lastRefreshTs + CACHE_MAX_AGE_MS);
+    const last = new Date(state.lastRefreshTs), next = new Date(state.lastRefreshTs + CACHE_MAX_AGE_MS);
     el.textContent = state.usedStaleBackup
       ? `⚠️ Shranjeno: ${formatTime(last)} (strežnik zaseden)`
       : `🔄 Osveženo: ${formatTime(last)} · Naslednja: ${formatTime(next)}`;
@@ -539,10 +1033,8 @@
 
     const ok = await ensureSatelliteJs();
     if (!ok) {
-      state.isRefreshing = false;
-      if (btn) btn.disabled = false;
-      document.getElementById('countBadge').textContent = 'Napaka knjižnice';
-      return;
+      state.isRefreshing = false; if (btn) btn.disabled = false;
+      document.getElementById('countBadge').textContent = 'Napaka knjižnice'; return;
     }
 
     try {
@@ -554,24 +1046,19 @@
       ]);
 
       const mapById = new Map();
-      let freshCount = 0;
-      let newestFreshTs = 0;
-      let fallbackTs = 0;
+      let freshCount = 0, newestFreshTs = 0, fallbackTs = 0;
       const groupTags = ['stations', 'visual', 'weather', 'starlink'];
 
       results.forEach((res, idx) => {
         if (res.status !== 'fulfilled') return;
         const { records, cachedAt, stale } = res.value;
-        if (!stale) {
-          freshCount++;
-          if (cachedAt > newestFreshTs) newestFreshTs = cachedAt;
-        } else if (cachedAt > fallbackTs) {
-          fallbackTs = cachedAt;
-        }
+        if (!stale) { freshCount++; if (cachedAt > newestFreshTs) newestFreshTs = cachedAt; }
+        else if (cachedAt > fallbackTs) fallbackTs = cachedAt;
 
         const srcTag = groupTags[idx];
         const maxTake = srcTag === 'starlink' ? 120 : 140;
         for (const omm of records.slice(0, maxTake)) {
+          if ((omm.MEAN_MOTION || 0) < 2.0) continue; // Varnostno: brez nevidnih GEO satelitov
           const id = String(omm.NORAD_CAT_ID);
           if (mapById.has(id)) continue;
           try {
@@ -608,8 +1095,7 @@
     const txt = document.getElementById('issStripText');
     const act = document.getElementById('issStripActions');
     if (!state.issSat || typeof satellite === 'undefined') {
-      txt.innerHTML = 'Podatki postaje trenutno niso na voljo.';
-      act.innerHTML = ''; return;
+      txt.innerHTML = 'Podatki postaje trenutno niso na voljo.'; act.innerHTML = ''; return;
     }
 
     const now = getSimNow(), gmst = satellite.gstime(now);
@@ -653,10 +1139,7 @@
     }
 
     const showBtn = document.getElementById('stripShowIssBtn');
-    if (showBtn) showBtn.addEventListener('click', () => {
-      state.selectedId = state.issSat.id;
-      switchTab('iss', true, true);
-    });
+    if (showBtn) showBtn.addEventListener('click', () => { state.selectedId = state.issSat.id; switchTab('iss', true, true); });
     const calBtn = document.getElementById('stripCalIssBtn');
     if (calBtn && state.issNextPass) calBtn.addEventListener('click', () => {
       const p = state.issNextPass;
@@ -695,6 +1178,7 @@
     const isDarkForViewing = sunLook.elevDeg < -4.0;
 
     drawSunArcWidget(now, sunLook.elevDeg);
+    updateNext24Banner();
 
     document.getElementById('clockStatus').textContent =
       (state.simSpeed > 1 ? `⏩ ${state.simSpeed}× · ` : '') + now.toLocaleTimeString('sl-SI');
@@ -738,6 +1222,14 @@
         if (state.issPingOn) playRadarPing(true);
       } else if (issNow && issNow.elevDeg < 1 && state.issAboveNotified) {
         state.issAboveNotified = false; updateIssTopStrip();
+      }
+    }
+
+    // Živo osveževanje seznama "Trenutno najvišje nad tabo" vsake 3 s
+    if (state.activeTab === 'object' && !state.selectedId && state.panelOpen) {
+      if (Date.now() - state.lastListRefreshMs >= 3000) {
+        state.lastListRefreshMs = Date.now();
+        renderObjectTab();
       }
     }
 
@@ -868,7 +1360,7 @@
     });
   }
 
-  // === 12. RISANJE RADARJA ===
+  // === 12. RISANJE RADARJA (Z ZOOMOM, VLEČENJEM IN 2-SLOJNIMI OZVEZDJI) ===
   const canvas = document.getElementById('radar');
   const ctx = canvas.getContext('2d');
 
@@ -877,7 +1369,12 @@
     const angle = state.compassOn
       ? -Math.PI / 2 + (azDeg - state.compassHeading) * DEG2RAD
       : (state.skyMirror ? -Math.PI / 2 - azDeg * DEG2RAD : -Math.PI / 2 + azDeg * DEG2RAD);
-    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+    const baseX = cx + r * Math.cos(angle);
+    const baseY = cy + r * Math.sin(angle);
+    return {
+      x: cx + (baseX - cx) * state.zoom + state.panX,
+      y: cy + (baseY - cy) * state.zoom + state.panY
+    };
   }
 
   function drawSatIcon(x, y, sat) {
@@ -912,12 +1409,18 @@
     ctx.restore();
   }
 
+  function onlyStarsActive() {
+    return state.showStars && !state.layers.stations && !state.layers.sat && !state.layers.starlink && !state.layers.debris;
+  }
+
   function drawConstellations(cx, cy, R) {
     if (!state.showStars || typeof satellite === 'undefined') return;
     const gmst = satellite.gstime(getSimNow());
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    const showAllTiers = onlyStarsActive() || state.zoom >= 1.6;
 
     for (const c of CONSTELLATIONS) {
+      if (c.tier === 2 && !showAllTiers) continue;
+
       const proj = c.stars.map(st => {
         const hz = raDecToHorizontal(st.ra, st.dec, gmst, state.lat, state.lon);
         return { ...st, ...hz, ...skyToCanvas(hz.azDeg, hz.elevDeg, cx, cy, R) };
@@ -925,7 +1428,8 @@
       const visibleStars = proj.filter(p => p.elevDeg > 0);
       if (visibleStars.length < 2) continue;
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = c.tier === 1 ? 'rgba(148, 163, 184, 0.34)' : 'rgba(125, 211, 252, 0.26)';
+      ctx.lineWidth = 1.1;
       for (const [i, j] of c.lines) {
         if (proj[i].elevDeg > -5 || proj[j].elevDeg > -5) {
           ctx.beginPath(); ctx.moveTo(proj[i].x, proj[i].y); ctx.lineTo(proj[j].x, proj[j].y); ctx.stroke();
@@ -933,29 +1437,38 @@
       }
       for (const st of proj) {
         if (st.elevDeg <= 0) continue;
-        const sz = st.mag < 1.5 ? 2.4 : (st.mag < 2.6 ? 1.8 : 1.3);
-        ctx.fillStyle = st.label ? '#fde68a' : 'rgba(226, 232, 240, 0.78)';
+        const sz = st.belt ? 2.5 : (st.mag < 1.5 ? 2.5 : (st.mag < 2.6 ? 1.9 : 1.4));
+        ctx.fillStyle = st.belt ? '#fef08a' : (st.label ? '#fde68a' : 'rgba(226, 232, 240, 0.85)');
         ctx.beginPath(); ctx.arc(st.x, st.y, sz, 0, Math.PI * 2); ctx.fill();
-        if (st.label) {
-          ctx.font = 'bold 9.5px system-ui'; ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
-          ctx.textAlign = 'left'; ctx.fillText(st.label, st.x + 5, st.y - 4);
+        if (st.belt) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.26)';
+          ctx.beginPath(); ctx.arc(st.x, st.y, 5.2, 0, Math.PI * 2); ctx.fill();
+        }
+        if (st.label && (st.label.startsWith('★') || st.belt || showAllTiers)) {
+          ctx.font = st.belt || st.label.startsWith('★') ? 'bold 9.5px system-ui' : '9px system-ui';
+          ctx.fillStyle = st.belt ? 'rgba(254, 240, 138, 0.92)' : 'rgba(253, 230, 138, 0.86)';
+          ctx.textAlign = 'left';
+          ctx.fillText(st.label, st.x + 6, st.y - 4);
         }
       }
       const avgX = visibleStars.reduce((s, p) => s + p.x, 0) / visibleStars.length;
       const avgY = visibleStars.reduce((s, p) => s + p.y, 0) / visibleStars.length;
-      ctx.font = '600 9.5px system-ui'; ctx.fillStyle = 'rgba(148, 163, 184, 0.56)';
-      ctx.textAlign = 'center'; ctx.fillText(c.name.toUpperCase(), avgX, avgY + 12);
+      ctx.font = 'bold 10px system-ui';
+      ctx.fillStyle = c.tier === 1 ? 'rgba(186, 230, 253, 0.72)' : 'rgba(148, 163, 184, 0.68)';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.name.toUpperCase(), avgX, avgY + 13);
     }
 
-    for (const gs of GUIDE_STARS) {
-      const hz = raDecToHorizontal(gs.ra, gs.dec, gmst, state.lat, state.lon);
-      if (hz.elevDeg <= 2) continue;
-      const p = skyToCanvas(hz.azDeg, hz.elevDeg, cx, cy, R);
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '9px system-ui'; ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-      ctx.textAlign = 'left'; ctx.fillText(gs.name, p.x + 5, p.y + 3);
+    if (!showAllTiers) {
+      for (const gs of GUIDE_STARS) {
+        const hz = raDecToHorizontal(gs.ra, gs.dec, gmst, state.lat, state.lon);
+        if (hz.elevDeg <= 2) continue;
+        const p = skyToCanvas(hz.azDeg, hz.elevDeg, cx, cy, R);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '9px system-ui'; ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+        ctx.textAlign = 'left'; ctx.fillText(gs.name, p.x + 5, p.y + 3);
+      }
     }
-    ctx.restore();
   }
 
   function drawRadar() {
@@ -969,20 +1482,26 @@
       const size = rect.width, cx = size / 2, cy = size / 2, R = size * 0.485;
       ctx.clearRect(0, 0, size, size);
 
+      // Obrežemo celotno vsebino radarja na krog R
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
       const grad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R);
       grad.addColorStop(0, '#0f1d36'); grad.addColorStop(1, '#050912');
-      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size);
 
       state.sweepAngle = (state.sweepAngle + 0.012) % (Math.PI * 2);
-      ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, state.sweepAngle, state.sweepAngle + 0.35); ctx.closePath();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.05)'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.moveTo(cx + state.panX, cy + state.panY);
+      ctx.arc(cx + state.panX, cy + state.panY, R * state.zoom, state.sweepAngle, state.sweepAngle + 0.35);
+      ctx.closePath(); ctx.fillStyle = 'rgba(56, 189, 248, 0.05)'; ctx.fill(); ctx.restore();
 
+      const zCx = cx + state.panX, zCy = cy + state.panY, zR = R * state.zoom;
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)'; ctx.lineWidth = 1;
       [1, 2 / 3, 1 / 3].forEach((scale, idx) => {
-        ctx.beginPath(); ctx.arc(cx, cy, R * scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(zCx, zCy, zR * scale, 0, Math.PI * 2); ctx.stroke();
         if (idx > 0) {
           ctx.fillStyle = 'rgba(136, 158, 194, 0.45)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left';
-          ctx.fillText(`${idx * 30}°`, cx + 4, cy - R * scale + 11);
+          ctx.fillText(`${idx * 30}°`, zCx + 4, zCy - zR * scale + 11);
         }
       });
 
@@ -993,26 +1512,6 @@
       });
 
       drawConstellations(cx, cy, R);
-
-      const cardinals = [
-        { label: 'S', az: 0, main: true }, { label: 'SV', az: 45, main: false },
-        { label: 'V', az: 90, main: true }, { label: 'JV', az: 135, main: false },
-        { label: 'J', az: 180, main: true }, { label: 'JZ', az: 225, main: false },
-        { label: 'Z', az: 270, main: true }, { label: 'SZ', az: 315, main: false }
-      ];
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const c of cardinals) {
-        if (!c.main && !state.compassOn) continue;
-        const p = skyToCanvas(c.az, 0, cx, cy, R - 14);
-        ctx.font = c.main ? 'bold 12px system-ui' : '10px system-ui';
-        ctx.fillStyle = c.label === 'S' ? '#7dd3fc' : (c.main ? '#e2e8f0' : 'rgba(226,232,240,0.65)');
-        ctx.fillText(c.label, p.x, p.y);
-      }
-
-      if (state.compassOn) {
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath(); ctx.moveTo(cx, cy - R + 12); ctx.lineTo(cx - 5, cy - R + 2); ctx.lineTo(cx + 5, cy - R + 2); ctx.closePath(); ctx.fill();
-      }
 
       if (state.selectedTrail.length > 1) {
         ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)'; ctx.lineWidth = 1.8;
@@ -1034,6 +1533,37 @@
         }
         sat._px = p.x; sat._py = p.y;
       }
+
+      ctx.restore(); // Konec krožnega obrezovanja
+
+      // Zunanji rob kroga in oznake strani neba (vedno jasno vidni na robu kroga!)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      const cardinals = [
+        { label: 'S', az: 0, main: true }, { label: 'SV', az: 45, main: false },
+        { label: 'V', az: 90, main: true }, { label: 'JV', az: 135, main: false },
+        { label: 'J', az: 180, main: true }, { label: 'JZ', az: 225, main: false },
+        { label: 'Z', az: 270, main: true }, { label: 'SZ', az: 315, main: false }
+      ];
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const c of cardinals) {
+        if (!c.main && !state.compassOn) continue;
+        const rEdge = R - 13;
+        const angle = state.compassOn
+          ? -Math.PI / 2 + (c.az - state.compassHeading) * DEG2RAD
+          : (state.skyMirror ? -Math.PI / 2 - c.az * DEG2RAD : -Math.PI / 2 + c.az * DEG2RAD);
+        const lx = cx + rEdge * Math.cos(angle), ly = cy + rEdge * Math.sin(angle);
+        ctx.font = c.main ? 'bold 12px system-ui' : '10px system-ui';
+        ctx.fillStyle = c.label === 'S' ? '#7dd3fc' : (c.main ? '#e2e8f0' : 'rgba(226,232,240,0.7)');
+        ctx.fillText(c.label, lx, ly);
+      }
+
+      if (state.compassOn) {
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.moveTo(cx, cy - R + 12); ctx.lineTo(cx - 5, cy - R + 2); ctx.lineTo(cx + 5, cy - R + 2); ctx.closePath(); ctx.fill();
+      }
+
       ctx.restore();
     }
     requestAnimationFrame(drawRadar);
@@ -1062,26 +1592,16 @@
 
   function switchTab(tab, shouldScroll = true, forceOpen = false) {
     if (!state.panelOpen) {
-      state.panelOpen = true;
-      syncPanelCollapse();
+      state.panelOpen = true; syncPanelCollapse();
     }
-
     if (tab === 'object' && state.activeTab !== 'object' && !forceOpen) {
-      state.selectedId = null;
-      state.selectedTrail = [];
+      state.selectedId = null; state.selectedTrail = [];
     }
-
     if (!forceOpen && tab === 'object' && state.activeTab === 'object' && state.selectedId) {
-      state.selectedId = null;
-      state.selectedTrail = [];
-      renderSidePanel();
-      return;
+      state.selectedId = null; state.selectedTrail = []; renderSidePanel(); return;
     }
-
     if (!forceOpen && state.activeTab === tab) {
-      state.activeTab = null;
-      syncTabButtons();
-      return;
+      state.activeTab = null; syncTabButtons(); return;
     }
 
     state.activeTab = tab;
@@ -1092,9 +1612,7 @@
     }
     syncTabButtons();
     renderSidePanel();
-    if (shouldScroll) {
-      document.getElementById('sidePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (shouldScroll) document.getElementById('sidePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function renderSidePanel() {
@@ -1112,11 +1630,9 @@
 
   function renderSatelliteDetails(selected, allowBackToList) {
     const box = document.getElementById('sideContent');
-    const now = getSimNow();
-    const live = propagateSingleSat(selected, now);
+    const now = getSimNow(), live = propagateSingleSat(selected, now);
     const isDark = getSunLookAngles(now, { longitude: state.lon * DEG2RAD, latitude: state.lat * DEG2RAD, height: state.altKm }, satellite.gstime(now)).elevDeg < -4;
-    const info = selected.info;
-    const planeRatio = live ? Math.round(live.speedKmh / 900) : 30;
+    const info = selected.info, planeRatio = live ? Math.round(live.speedKmh / 900) : 30;
 
     let statusBadge = `<span class="badge badge-shadow">Za obzorjem</span>`;
     if (live && live.elevDeg >= 5 && live.sunlit && isDark) statusBadge = `<span class="badge badge-visible">✨ Vidno zdaj!</span>`;
@@ -1211,10 +1727,7 @@
 
   function renderIssTab() {
     const box = document.getElementById('sideContent');
-    if (!state.issSat) {
-      box.innerHTML = `<div class="inspector-empty"><p>Nalagam podatke za ISS...</p></div>`;
-      return;
-    }
+    if (!state.issSat) { box.innerHTML = `<div class="inspector-empty"><p>Nalagam podatke za ISS...</p></div>`; return; }
     state.selectedId = state.issSat.id;
     renderSatelliteDetails(state.issSat, false);
   }
@@ -1225,6 +1738,8 @@
 
     if (!selected) {
       const sorted = [...state.livePositions].sort((a, b) => {
+        if (a.nakedEyeNow && !b.nakedEyeNow) return -1;
+        if (b.nakedEyeNow && !a.nakedEyeNow) return 1;
         if (a.layerCat === 'station' && b.layerCat !== 'station') return -1;
         if (b.layerCat === 'station' && a.layerCat !== 'station') return 1;
         return b.elevDeg - a.elevDeg;
@@ -1235,8 +1750,8 @@
         ? `✨ Vidni s prostim očesom zdaj (${sorted.length})`
         : `🛰️ Trenutno najvišje nad tabo (${sorted.length})`;
       const listHint = state.filterMode === 'visible'
-        ? 'Ti objekti so prav zdaj obsijani s Soncem – stopi ven in poglej v navedeno smer!'
-        : '✨ = sveti zdaj na nebu · ☀️ = obsijan podnevi · 🌑 = v senci Zemlje (nad tabo, a neviden)';
+        ? 'Ti objekti so prav zdaj obsijani s Soncem v temi – stopi ven in poglej!'
+        : '✨ = viden zdaj na nebu · ☀️ = podnevi (s prostim očesom neviden) · 🌑 = ponoči v senci';
 
       box.innerHTML = `
         <div class="inspector-empty">
@@ -1271,7 +1786,7 @@
     renderSatelliteDetails(selected, true);
   }
 
-  // === ZAVIHEK: STARLINK (JASNEJŠI NAPIS ZA VLAKCE) ===
+  // === ZAVIHEK: STARLINK ===
   async function renderStarlinkTab() {
     const box = document.getElementById('sideContent');
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🚂 Analiziram Starlink orbite in iščem nizke vlakce...</div>`;
@@ -1300,11 +1815,9 @@
 
       if (state.activeTab !== 'starlink') return;
       const sum = state.starlinkSummary;
-
       let trainLiveNow = false;
       if (sum.leadSatObj) {
-        const now = getSimNow();
-        const liveLead = propagateSingleSat(sum.leadSatObj, now);
+        const now = getSimNow(), liveLead = propagateSingleSat(sum.leadSatObj, now);
         const isDark = getSunLookAngles(now, { longitude: state.lon * DEG2RAD, latitude: state.lat * DEG2RAD, height: state.altKm }, satellite.gstime(now)).elevDeg < -4;
         if (liveLead && liveLead.elevDeg >= 5 && liveLead.sunlit && isDark) trainLiveNow = true;
       }
@@ -1370,15 +1883,11 @@
   async function renderLaunchesTab() {
     const box = document.getElementById('sideContent');
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🚀 Nalagam prihajajoče izstrelitve raket...</div>`;
-
     try {
       const cacheKey = 'll2_upcoming_v1';
       let launches = state.launchesCache;
       if (!launches) {
-        try {
-          const raw = localStorage.getItem(cacheKey);
-          if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 3600000) launches = p.data; }
-        } catch (_) {}
+        try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 3600000) launches = p.data; } } catch (_) {}
       }
       if (!launches) {
         const res = await fetch('https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=8');
@@ -1387,7 +1896,6 @@
         state.launchesCache = launches;
         try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: launches })); } catch (_) {}
       }
-
       if (state.activeTab !== 'launches') return;
       box.innerHTML = `
         <div class="kid-box"><strong>Prenos izstrelitev v živo</strong>Spremljaj izstrelitve raket SpaceX Falcon 9, Starship, NASA in ESA (zgodovinska Falcon 1 je upokojena od 2009).</div>
@@ -1411,11 +1919,9 @@
           `;
         }).join('')}
       `;
-
       box.querySelectorAll('[data-launchidx]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const l = launches[Number(btn.dataset.launchidx)];
-          const st = new Date(l.net), en = new Date(st.getTime() + 45 * 60000);
+          const l = launches[Number(btn.dataset.launchidx)], st = new Date(l.net), en = new Date(st.getTime() + 45 * 60000);
           downloadIcsEvent(`🚀 Izstrelitev: ${l.name}`, st, en, `${l.launch_service_provider?.name || ''} · ${l.pad?.location?.name || ''}`, `izstrelitev-${l.id.slice(0,8)}.ics`);
         });
       });
@@ -1434,16 +1940,12 @@
   async function renderAlertsTab() {
     const box = document.getElementById('sideContent');
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">⚠️ Povezujem se z NASA bazo bližnjih asteroidov...</div>`;
-
     try {
       const today = new Date(), end = new Date(today.getTime() + 3 * 86400000);
       const fmt = d => d.toISOString().slice(0, 10), cacheKey = `nasa_neo_${fmt(today)}`;
       let neos = state.neoCache;
       if (!neos) {
-        try {
-          const raw = localStorage.getItem(cacheKey);
-          if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 6 * 3600000) neos = p.data; }
-        } catch (_) {}
+        try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 6 * 3600000) neos = p.data; } } catch (_) {}
       }
       if (!neos) {
         const res = await fetch(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${fmt(today)}&end_date=${fmt(end)}&api_key=DEMO_KEY`);
@@ -1453,7 +1955,6 @@
         state.neoCache = neos;
         try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: neos })); } catch (_) {}
       }
-
       if (state.activeTab !== 'alerts') return;
       box.innerHTML = `
         <div class="kid-box"><strong>⚠️ Space Alert: Bližnji mimoleti (3 dni)</strong>Uradni NASA podatki o asteroidih mimo Zemlje. <em>1 LD = 384.400 km (razdalja do Lune).</em></div>
@@ -1486,7 +1987,6 @@
     }
   }
 
-  // === ZAVIHEK: SONČNI IZBRUHI ===
   function fluxToFlareClass(flux) {
     if (!flux || flux <= 0) return 'Miren';
     if (flux < 1e-7) return `A${(flux / 1e-8).toFixed(1)}`;
@@ -1506,8 +2006,7 @@
     let windKms = (windRes.status === 'fulfilled' && windRes.value?.WindSpeed) ? Number(windRes.value.WindSpeed) : null;
     let gScale = 0, rScale = 0;
     if (scaleRes.status === 'fulfilled' && scaleRes.value?.['0']) {
-      gScale = Number(scaleRes.value['0'].G?.Scale || 0);
-      rScale = Number(scaleRes.value['0'].R?.Scale || 0);
+      gScale = Number(scaleRes.value['0'].G?.Scale || 0); rScale = Number(scaleRes.value['0'].R?.Scale || 0);
     }
     let maxFlareLabel = 'Ni podatka', maxFlux = 0;
     if (xrayRes.status === 'fulfilled' && Array.isArray(xrayRes.value)) {
@@ -1554,10 +2053,7 @@
         <span class="photo-caption">NASA SDO: Sonce v živo (304 Å)</span>
       </div>
       ${alertHtml}
-      <div class="kid-box">
-        <strong>Kaj je sončni izbruh (Solar Flare)?</strong>
-        Naše Sonce ni mirna ognjena krogla, ampak velikanski magnetni kotel. Ko se magnetne silnice na njem pretrgajo, sprostijo ogromen blisk energije in včasih izstrelijo vroč oblak delcev proti Zemlji!
-      </div>
+      <div class="kid-box"><strong>Kaj je sončni izbruh (Solar Flare)?</strong>Naše Sonce ni mirna ognjena krogla, ampak velikanski magnetni kotel. Ko se magnetne silnice na njem pretrgajo, sprostijo ogromen blisk energije in včasih izstrelijo vroč oblak delcev proti Zemlji!</div>
       <div class="did-you-know">
         <div class="dyk-top">
           <span class="dyk-label">💡 Ali ste vedeli?</span>
@@ -1598,125 +2094,64 @@
     });
   }
 
-  // === ZAVIHEK: LUNA (INDIKATOR FAZE + NASLEDNJA POLNA LUNA + OSVETLJENOST) ===
   function renderMoonTab() {
     const box = document.getElementById('sideContent');
     state.moonFactIdx = (state.moonFactIdx + 1) % MOON_FACTS.length;
     const fact = MOON_FACTS[state.moonFactIdx];
 
-    const now = new Date();
-    const moon = getMoonPhaseInfo(now);
-    const distKm = Math.round(getMoonDistanceKm(now));
-    const lightSec = (distKm / 299792.458).toFixed(2);
-    const nextFull = getNextFullMoon(now);
-    const nextFullEnd = new Date(nextFull.getTime() + 60 * 60000);
-    const fullDateShort = nextFull.toLocaleDateString('sl-SI', { day: 'numeric', month: 'numeric' });
-    const fullTimeShort = formatTime(nextFull);
+    const now = new Date(), moon = getMoonPhaseInfo(now);
+    const distKm = Math.round(getMoonDistanceKm(now)), lightSec = (distKm / 299792.458).toFixed(2);
+    const nextFull = getNextFullMoon(now), nextFullEnd = new Date(nextFull.getTime() + 60 * 60000);
+    const fullDateShort = nextFull.toLocaleDateString('sl-SI', { day: 'numeric', month: 'numeric' }), fullTimeShort = formatTime(nextFull);
     const isDecSupermoon = nextFull.getFullYear() === 2026 && nextFull.getMonth() === 11 && nextFull.getDate() === 24;
 
     box.innerHTML = `
       <div class="sat-header" style="margin-bottom:8px;">
-        <div>
-          <div class="sat-title">${moon.emoji} Luna</div>
-          <div class="sat-sub">Zemljin naravni satelit</div>
-        </div>
+        <div><div class="sat-title">${moon.emoji} Luna</div><div class="sat-sub">Zemljin naravni satelit</div></div>
       </div>
-
-      <!-- PREGLEDNI INDIKATORJI: FAZA -> POLNA LUNA -> OSVETLJENOST -->
       <div class="moon-pill-bar">
         <span class="badge badge-sunlit">${moon.emoji} Faza: ${moon.shortName}</span>
         <span class="badge badge-visible">🌕 Polna: ${fullDateShort} (${fullTimeShort})</span>
         <span class="badge ${moon.illum >= 85 ? 'badge-visible' : 'badge-shadow'}">💡 ${moon.illum}% osvetljena</span>
       </div>
-
-      <div class="photo-box" id="moonPhotoBox">
-        <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Lune...</span>
-      </div>
-      <div class="kid-box">
-        <strong>Naša najbližja vesoljska soseda</strong>
-        Luna nima svoje svetlobe – sveti zato, ker kot velikansko ogledalo odbija sončno svetlobo. Povzroča plimo in oseko v oceanih ter je edino vesoljsko telo poleg Zemlje, po katerem so hodili ljudje!
-      </div>
+      <div class="photo-box" id="moonPhotoBox"><span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo Lune...</span></div>
+      <div class="kid-box"><strong>Naša najbližja vesoljska soseda</strong>Luna nima svoje svetlobe – sveti zato, ker kot velikansko ogledalo odbija sončno svetlobo. Povzroča plimo in oseko v oceanih ter je edino vesoljsko telo poleg Zemlje, po katerem so hodili ljudje!</div>
       <div class="did-you-know">
-        <div class="dyk-top">
-          <span class="dyk-label">💡 Ali ste vedeli?</span>
-          <button type="button" class="btn-xs" id="nextMoonFactBtn">🎲 Novo vprašanje</button>
-        </div>
-        <div class="dyk-q" id="moonFactQ">${fact.q}</div>
-        <div class="dyk-a" id="moonFactA">${fact.a}</div>
+        <div class="dyk-top"><span class="dyk-label">💡 Ali ste vedeli?</span><button type="button" class="btn-xs" id="nextMoonFactBtn">🎲 Novo vprašanje</button></div>
+        <div class="dyk-q" id="moonFactQ">${fact.q}</div><div class="dyk-a" id="moonFactA">${fact.a}</div>
       </div>
       <div class="metrics">
-        <div class="metric">
-          <div class="metric-label">Oddaljenost zdaj</div>
-          <div class="metric-val">${distKm.toLocaleString('sl-SI')} km</div>
-          <div class="metric-hint">Svetloba potuje le ${lightSec} s</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Naslednja polna luna</div>
-          <div class="metric-val">${formatDayLabel(nextFull)} · ${fullTimeShort}</div>
-          <div class="metric-hint">${isDecSupermoon ? '🎄 Božična Superluna (~356.740 km!)' : formatRelativeTime(nextFull)}</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Premer Lune</div>
-          <div class="metric-val">3.474 km</div>
-          <div class="metric-hint">Pribl. četrtina velikosti Zemlje</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Starost v luninem mesecu</div>
-          <div class="metric-val">${moon.ageDays.toFixed(1)} dni</div>
-          <div class="metric-hint">Cel cikel traja 29,5 dni</div>
-        </div>
+        <div class="metric"><div class="metric-label">Oddaljenost zdaj</div><div class="metric-val">${distKm.toLocaleString('sl-SI')} km</div><div class="metric-hint">Svetloba potuje le ${lightSec} s</div></div>
+        <div class="metric"><div class="metric-label">Naslednja polna luna</div><div class="metric-val">${formatDayLabel(nextFull)} · ${fullTimeShort}</div><div class="metric-hint">${isDecSupermoon ? '🎄 Božična Superluna (~356.740 km!)' : formatRelativeTime(nextFull)}</div></div>
+        <div class="metric"><div class="metric-label">Premer Lune</div><div class="metric-val">3.474 km</div><div class="metric-hint">Pribl. četrtina velikosti Zemlje</div></div>
+        <div class="metric"><div class="metric-label">Starost v luninem mesecu</div><div class="metric-val">${moon.ageDays.toFixed(1)} dni</div><div class="metric-hint">Cel cikel traja 29,5 dni</div></div>
       </div>
       <div class="passes-box">
         <div class="passes-title" style="display:flex; justify-content:space-between; align-items:center;">
           <span>🌑 Naslednji mrki (vidni v Sloveniji)</span>
           <button class="btn-xs active" id="calFullMoonBtn">📅 Polna luna</button>
         </div>
-        <div class="pass-row">
-          <div>
-            <strong>20.–21. februar 2027 · Polsenčni Lunin mrk</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Vrh ob 00:12 ponoči. Polna luna bo potovala skozi zunanjo Zemljino senco in rahlo potemnela.</div>
-          </div>
-          <span class="badge badge-sunlit">Lunin</span>
-        </div>
-        <div class="pass-row">
-          <div>
-            <strong>2. avgust 2027 · Delni Sončev mrk (~50%)</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Dopoldne bo Luna v Sloveniji zakrila približno polovico Sonca! (Obvezno z zaščitnimi očali.)</div>
-          </div>
-          <span class="badge badge-visible">Sončev</span>
-        </div>
-        <div class="pass-row">
-          <div>
-            <strong>12. januar 2028 · Delni Lunin mrk</strong>
-            <div style="font-size:0.75rem; color:var(--muted);">Naslednji izrazitejši delni mrk, nato pa 31. decembra 2028 še popolni "krvavi" Lunin mrk!</div>
-          </div>
-          <span class="badge badge-shadow">Lunin</span>
-        </div>
+        <div class="pass-row"><div><strong>20.–21. februar 2027 · Polsenčni Lunin mrk</strong><div style="font-size:0.75rem; color:var(--muted);">Vrh ob 00:12 ponoči. Polna luna bo potovala skozi zunanjo Zemljino senco in rahlo potemnela.</div></div><span class="badge badge-sunlit">Lunin</span></div>
+        <div class="pass-row"><div><strong>2. avgust 2027 · Delni Sončev mrk (~50%)</strong><div style="font-size:0.75rem; color:var(--muted);">Dopoldne bo Luna v Sloveniji zakrila približno polovico Sonca! (Obvezno z zaščitnimi očali.)</div></div><span class="badge badge-visible">Sončev</span></div>
+        <div class="pass-row"><div><strong>12. januar 2028 · Delni Lunin mrk</strong><div style="font-size:0.75rem; color:var(--muted);">Naslednji izrazitejši delni mrk, nato pa 31. decembra 2028 še popolni "krvavi" Lunin mrk!</div></div><span class="badge badge-shadow">Lunin</span></div>
       </div>
     `;
 
     fetchWikiPhoto('File:FullMoon2010.jpg').then(photo => {
       const pBox = document.getElementById('moonPhotoBox');
       if (!pBox || state.activeTab !== 'moon') return;
-      pBox.innerHTML = photo
-        ? `<img src="${photo.url}" alt="Luna" /><span class="photo-caption">NASA / Wikimedia Commons</span>`
-        : `<div style="text-align:center; font-size:3rem;">${moon.emoji}</div>`;
+      pBox.innerHTML = photo ? `<img src="${photo.url}" alt="Luna" /><span class="photo-caption">NASA / Wikimedia Commons</span>` : `<div style="text-align:center; font-size:3rem;">${moon.emoji}</div>`;
     });
 
     document.getElementById('nextMoonFactBtn').addEventListener('click', () => {
       state.moonFactIdx = (state.moonFactIdx + 1) % MOON_FACTS.length;
       const f = MOON_FACTS[state.moonFactIdx];
-      document.getElementById('moonFactQ').textContent = f.q;
-      document.getElementById('moonFactA').textContent = f.a;
+      document.getElementById('moonFactQ').textContent = f.q; document.getElementById('moonFactA').textContent = f.a;
     });
 
     document.getElementById('calFullMoonBtn').addEventListener('click', () => {
-      downloadIcsEvent(
-        `🌕 Polna luna${isDecSupermoon ? ' (Božična Superluna!)' : ''}`,
-        nextFull, nextFullEnd,
-        `Polna luna bo ob ${fullTimeShort}. Poglej v nebo, če bo jasno!`,
-        'polna-luna.ics'
-      );
+      downloadIcsEvent(`🌕 Polna luna${isDecSupermoon ? ' (Božična Superluna!)' : ''}`, nextFull, nextFullEnd,
+        `Polna luna bo ob ${fullTimeShort}. Poglej v nebo, če bo jasno!`, 'polna-luna.ics');
     });
   }
 
@@ -1724,15 +2159,11 @@
     const now = new Date(), launch = new Date('1977-09-05T12:56:00Z');
     const refSunMs = Date.UTC(2026, 11, 7, 0, 0, 0);
     const distSunKm = 25817000000 + ((now.getTime() - refSunMs) / 1000) * 16.918;
-
     const jd = now.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
     const g = (((357.528 + 0.9856003 * n) % 360 + 360) % 360) * DEG2RAD;
     const earthHelioLon = ((280.460 + 0.9856474 * n + 1.915 * Math.sin(g)) * DEG2RAD) + Math.PI;
-    const cosAngle = Math.cos(35 * DEG2RAD) * Math.cos(earthHelioLon - 256 * DEG2RAD);
-    const distEarthKm = distSunKm - AU_KM * cosAngle;
-
-    const signalHours = distEarthKm / 299792.458 / 3600;
-    const missionDays = Math.floor((now - launch) / 86400000);
+    const distEarthKm = distSunKm - AU_KM * Math.cos(35 * DEG2RAD) * Math.cos(earthHelioLon - 256 * DEG2RAD);
+    const signalHours = distEarthKm / 299792.458 / 3600, missionDays = Math.floor((now - launch) / 86400000);
     return {
       distEarthKm, distEarthAu: distEarthKm / AU_KM, lightDays: distEarthKm / LIGHT_DAY_KM,
       distSunKm, distSunAu: distSunKm / AU_KM, speedKmh: 60905, signalHours,
@@ -1740,44 +2171,28 @@
     };
   }
 
- async function fetchVoyagerLiveNews() {
+  async function fetchVoyagerLiveNews() {
     const cacheKey = 'sfnews_voyager1_v2';
-    try {
-      const raw = localStorage.getItem(cacheKey);
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (Date.now() - p.ts < 6 * 3600 * 1000) return p.data;
-      }
-    } catch (_) {}
+    try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 6 * 3600 * 1000) return p.data; } } catch (_) {}
     try {
       const res = await fetch('https://api.spaceflightnewsapi.net/v4/articles/?search=Voyager%201&limit=10');
       if (!res.ok) return null;
       const results = (await res.json())?.results || [];
-      // Preskočimo "APOD" slike dneva in poiščemo pravi članek o Voyagerju 1
       const art = results.find(a => !/^APOD:/i.test(a.title) && /voyager\s*1/i.test(`${a.title} ${a.summary || ''}`))
-        || results.find(a => !/^APOD:/i.test(a.title) && /voyager/i.test(a.title || ''))
-        || null;
-      if (art) {
-        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: art })); } catch (_) {}
-      }
+        || results.find(a => !/^APOD:/i.test(a.title) && /voyager/i.test(a.title || '')) || null;
+      if (art) { try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: art })); } catch (_) {} }
       return art;
-    } catch (_) {
-      return null;
-    }
+    } catch (_) { return null; }
   }
 
-function renderVoyagerTab() {
+  function renderVoyagerTab() {
     const box = document.getElementById('sideContent');
     state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
-    const fact = VOYAGER_FACTS[state.voyagerFactIdx];
-    const v = getVoyager1LiveStats();
+    const fact = VOYAGER_FACTS[state.voyagerFactIdx], v = getVoyager1LiveStats();
     const sigH = Math.floor(v.signalHours), sigM = Math.floor((v.signalHours - sigH) * 60), sigS = Math.floor(((v.signalHours - sigH) * 60 - sigM) * 60);
 
     box.innerHTML = `
-      <div class="photo-box" id="voyagerPhotoBox">
-        <span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo plovila...</span>
-      </div>
-
+      <div class="photo-box" id="voyagerPhotoBox"><span style="font-size:0.82rem; color:var(--muted);">Nalagam fotografijo plovila...</span></div>
       <div class="kid-box">
         <strong>🛸 Najbolj oddaljen človeški izdelek v vesolju!</strong>
         <div style="font-size:0.83rem; margin-top:3px;">🚀 Izstreljen: <b style="color:#fff;">5. 9. 1977</b></div>
@@ -1787,34 +2202,20 @@ function renderVoyagerTab() {
             <span class="badge badge-hot" id="voyLiveBadge">🟢 Live status: Aktiven</span>
             <span style="font-size:0.74rem; color:var(--muted);">Delujeta še 2/10 instrumentov (MAG, PWS)</span>
           </div>
-          <div style="font-size:0.81rem; color:#cbd5e1;" id="voyStatusText">
-            Pošilja podatke na Zemljo (signal potuje 24h+). Zaradi upadanja baterije (~4 W/leto) sta aktivna le še zadnja 2 instrumenta.
-          </div>
-          <div style="font-size:0.76rem; color:var(--muted); margin-top:5px;" id="voyNewsLine">
-            📰 Preverjam zadnje novice o misiji...
-          </div>
+          <div style="font-size:0.81rem; color:#cbd5e1;" id="voyStatusText">Pošilja podatke na Zemljo (signal potuje 24h+). Zaradi upadanja baterije (~4 W/leto) sta aktivna le še zadnja 2 instrumenta.</div>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:5px;" id="voyNewsLine">📰 Preverjam zadnje novice o misiji...</div>
         </div>
       </div>
-
       <div class="did-you-know">
-        <div class="dyk-top">
-          <span class="dyk-label">💡 Ali ste vedeli?</span>
-          <button type="button" class="btn-xs" id="nextVoyFactBtn">🎲 Novo vprašanje</button>
-        </div>
-        <div class="dyk-q" id="voyFactQ">${fact.q}</div>
-        <div class="dyk-a" id="voyFactA">${fact.a}</div>
+        <div class="dyk-top"><span class="dyk-label">💡 Ali ste vedeli?</span><button type="button" class="btn-xs" id="nextVoyFactBtn">🎲 Novo vprašanje</button></div>
+        <div class="dyk-q" id="voyFactQ">${fact.q}</div><div class="dyk-a" id="voyFactA">${fact.a}</div>
       </div>
-
       <div class="voyager-map">
         <div style="font-size:0.74rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">3D pogled: Osončje → Medzvezdni prostor → Zvezda Gliese 445</div>
         <svg viewBox="0 0 380 145" style="width:100%; height:auto; display:block;">
           <defs>
-            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="rgba(245,158,11,0)"/>
-            </radialGradient>
-            <radialGradient id="helioBubble" cx="35%" cy="60%" r="60%">
-              <stop offset="0%" stop-color="rgba(56,189,248,0.03)"/><stop offset="85%" stop-color="rgba(244,114,182,0.12)"/><stop offset="100%" stop-color="rgba(244,114,182,0.32)"/>
-            </radialGradient>
+            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="rgba(245,158,11,0)"/></radialGradient>
+            <radialGradient id="helioBubble" cx="35%" cy="60%" r="60%"><stop offset="0%" stop-color="rgba(56,189,248,0.03)"/><stop offset="85%" stop-color="rgba(244,114,182,0.12)"/><stop offset="100%" stop-color="rgba(244,114,182,0.32)"/></radialGradient>
           </defs>
           <ellipse cx="135" cy="92" rx="115" ry="40" fill="url(#helioBubble)" stroke="rgba(244,114,182,0.45)" stroke-dasharray="3 3" stroke-width="1"/>
           <text x="210" y="136" fill="#f472b6" font-size="8" text-anchor="middle">Heliopavza (121 AU)</text>
@@ -1839,37 +2240,20 @@ function renderVoyagerTab() {
           <text x="346" y="38" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">Gliese 445</text>
         </svg>
       </div>
-
       <div class="metrics">
         <div class="metric" style="grid-column: span 2;">
           <div class="metric-label">Oddaljenost od Zemlje (v živo)</div>
           <div class="voyager-counter" id="voyEarthKm">${Math.round(v.distEarthKm).toLocaleString('sl-SI')} km</div>
           <div class="metric-hint" id="voyEarthSub">${v.distEarthAu.toFixed(4)} AU · ${v.lightDays.toFixed(5)} svetlobnega dneva</div>
         </div>
-        <div class="metric">
-          <div class="metric-label">Oddaljenost od Sonca</div>
-          <div class="metric-val" id="voySunKm">${(v.distSunKm / 1e9).toFixed(4)} mrd km</div>
-          <div class="metric-hint" id="voySunAu">${v.distSunAu.toFixed(3)} AU</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Hitrost (glede na Sonce)</div>
-          <div class="metric-val">${v.speedKmh.toLocaleString('sl-SI')} km/h</div>
-          <div class="metric-hint">16,92 km vsako sekundo!</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Čas signala (1 smer)</div>
-          <div class="metric-val" id="voySignal">${sigH}h ${String(sigM).padStart(2,'0')}m ${String(sigS).padStart(2,'0')}s</div>
-          <div class="metric-hint">Svetlobna hitrost</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Čas potovanja</div>
-          <div class="metric-val">${v.missionText}</div>
-          <div class="metric-hint">Od 5. septembra 1977</div>
-        </div>
+        <div class="metric"><div class="metric-label">Oddaljenost od Sonca</div><div class="metric-val" id="voySunKm">${(v.distSunKm / 1e9).toFixed(4)} mrd km</div><div class="metric-hint" id="voySunAu">${v.distSunAu.toFixed(3)} AU</div></div>
+        <div class="metric"><div class="metric-label">Hitrost (glede na Sonce)</div><div class="metric-val">${v.speedKmh.toLocaleString('sl-SI')} km/h</div><div class="metric-hint">16,92 km vsako sekundo!</div></div>
+        <div class="metric"><div class="metric-label">Čas signala (1 smer)</div><div class="metric-val" id="voySignal">${sigH}h ${String(sigM).padStart(2,'0')}m ${String(sigS).padStart(2,'0')}s</div><div class="metric-hint">Svetlobna hitrost</div></div>
+        <div class="metric"><div class="metric-label">Čas potovanja</div><div class="metric-val">${v.missionText}</div><div class="metric-hint">Od 5. septembra 1977</div></div>
         <div class="metric" style="grid-column: span 2; border-color: rgba(248,113,113,0.35);">
           <div class="metric-label">⭐ Prva zvezda na poti: Gliese 445 (ozvezdje Žirafe)</div>
           <div class="metric-val" style="color:#fca5a5;">Čez pribl. 40.000 let · mimolet na 1,65 sv. leta</div>
-          <div class="metric-hint">Trenutna razdalja do zvezde je ~17,1 svetlobnega leta (~162 bilijonov km), a tudi zvezda leti proti nam! Ob mimoletu bo Voyager 1 bližje njej kot je našemu Soncu najbližja zvezda Proksima Kentavra.</div>
+          <div class="metric-hint">Trenutna razdalja do zvezde je ~17,1 svetlobnega leta (~162 bilijonov km), a tudi zvezda leti proti nam!</div>
         </div>
       </div>
     `;
@@ -1877,32 +2261,22 @@ function renderVoyagerTab() {
     document.getElementById('nextVoyFactBtn').addEventListener('click', () => {
       state.voyagerFactIdx = (state.voyagerFactIdx + 1) % VOYAGER_FACTS.length;
       const f = VOYAGER_FACTS[state.voyagerFactIdx];
-      document.getElementById('voyFactQ').textContent = f.q;
-      document.getElementById('voyFactA').textContent = f.a;
+      document.getElementById('voyFactQ').textContent = f.q; document.getElementById('voyFactA').textContent = f.a;
     });
 
     fetchWikiPhoto('Voyager 1').then(photo => {
       const pBox = document.getElementById('voyagerPhotoBox');
       if (!pBox || state.activeTab !== 'voyager') return;
-      pBox.innerHTML = photo
-        ? `<img src="${photo.url}" alt="Voyager 1" /><span class="photo-caption">Wikipedia: ${photo.title}</span>`
-        : `<div style="text-align:center; color:var(--muted); font-size:0.85rem;">🛸 NASA / JPL Voyager 1</div>`;
+      pBox.innerHTML = photo ? `<img src="${photo.url}" alt="Voyager 1" /><span class="photo-caption">Wikipedia: ${photo.title}</span>` : `<div style="text-align:center; color:var(--muted); font-size:0.85rem;">🛸 NASA / JPL Voyager 1</div>`;
     });
 
     fetchVoyagerLiveNews().then(art => {
-      const line = document.getElementById('voyNewsLine');
-      const badge = document.getElementById('voyLiveBadge');
+      const line = document.getElementById('voyNewsLine'), badge = document.getElementById('voyLiveBadge');
       if (!line || state.activeTab !== 'voyager') return;
-      if (!art) {
-        line.textContent = '📰 Trenutno ni novih izrednih poročil o Voyagerju 1.';
-        return;
-      }
-      const pubDate = new Date(art.published_at);
-      const ageDays = (Date.now() - pubDate.getTime()) / 86400000;
-      const isAlertWord = /glitch|offline|lost|shut\s?down|fail|silent|malfunction|anomaly/i.test(art.title || '');
-      if (badge && ageDays <= 14 && isAlertWord) {
-        badge.className = 'badge badge-visible';
-        badge.textContent = '⚠️ Novo poročilo!';
+      if (!art) { line.textContent = '📰 Trenutno ni novih izrednih poročil o Voyagerju 1.'; return; }
+      const pubDate = new Date(art.published_at), ageDays = (Date.now() - pubDate.getTime()) / 86400000;
+      if (badge && ageDays <= 14 && /glitch|offline|lost|shut\s?down|fail|silent|malfunction|anomaly/i.test(art.title || '')) {
+        badge.className = 'badge badge-visible'; badge.textContent = '⚠️ Novo poročilo!';
       }
       const shortSum = art.summary ? `<div style="font-size:0.74rem; color:#94a3b8; margin-top:2px;">${art.summary.slice(0, 145).trim()}…</div>` : '';
       line.innerHTML = `📰 <b style="color:#e2e8f0;">${pubDate.toLocaleDateString('sl-SI')} (${art.news_site || 'Novica'}):</b> <a href="${art.url}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${art.title} ↗</a>${shortSum}`;
@@ -1925,9 +2299,10 @@ function renderVoyagerTab() {
       ${upcoming.map((ev, idx) => {
         const diffDays = Math.ceil((ev.startDt - now) / 86400000);
         let badge = `<span class="badge badge-sunlit">Čez ${diffDays} dni</span>`;
-        if (diffDays <= 0) badge = `<span class="badge badge-hot">✨ AKTIVNO ZDAJ!</span>`;
+        if (ev.startDt.getTime() <= now.getTime()) badge = `<span class="badge badge-hot">✨ AKTIVNO ZDAJ!</span>`;
         else if (diffDays <= 10) badge = `<span class="badge badge-visible">🔥 Čez ${diffDays} dni!</span>`;
-        return `<div class="event-card"><div class="event-top"><div class="event-title">${ev.title}</div>${badge}</div><div class="event-meta">📅 ${ev.dateLabel} · 🧭 ${ev.where}</div><div class="event-desc">${ev.desc}</div><button class="btn-sm" data-evidx="${idx}">📅 Dodaj v koledar</button></div>`;
+        const isHi = state.highlightedEventId === ev.id ? ' highlight-event' : '';
+        return `<div id="ev-${ev.id}" class="event-card${isHi}"><div class="event-top"><div class="event-title">${ev.title}</div>${badge}</div><div class="event-meta">📅 ${ev.dateLabel} · 🧭 ${ev.where}</div><div class="event-desc">${ev.desc}</div><button class="btn-sm" data-evidx="${idx}">📅 Dodaj v koledar</button></div>`;
       }).join('')}
     `;
     box.querySelectorAll('[data-evidx]').forEach(btn => {
@@ -1946,7 +2321,51 @@ function renderVoyagerTab() {
     renderSidePanel();
   }
 
-  // === 14. FULLSCREEN, KOMPAS, SLOJI, DOGODKI ===
+  // === 14. ZOOM, PAN, FULLSCREEN, KOMPAS, SLOJI ===
+  function updateZoomUi() {
+    document.getElementById('zoomResetBtn').textContent = `${state.zoom.toFixed(1).replace('.0', '')}×`;
+    canvas.style.cursor = state.zoom > 1 ? 'grab' : 'crosshair';
+  }
+
+  function setZoom(newZoom) {
+    state.zoom = Math.max(1, Math.min(3.5, newZoom));
+    if (state.zoom === 1) { state.panX = 0; state.panY = 0; }
+    updateZoomUi();
+  }
+
+  document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(state.zoom + 0.6));
+  document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(state.zoom - 0.6));
+  document.getElementById('zoomResetBtn').addEventListener('click', () => setZoom(1));
+
+  // Vlečenje po radarju (pan), kadar je povečan
+  let dragStart = null, didDrag = false;
+  canvas.addEventListener('pointerdown', e => {
+    if (state.zoom <= 1) return;
+    dragStart = { x: e.clientX, y: e.clientY, px: state.panX, py: state.panY };
+    didDrag = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!dragStart) return;
+    const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    if (Math.hypot(dx, dy) > 5) didDrag = true;
+    const maxPan = 180 * (state.zoom - 1);
+    state.panX = Math.max(-maxPan, Math.min(maxPan, dragStart.px + dx));
+    state.panY = Math.max(-maxPan, Math.min(maxPan, dragStart.py + dy));
+  });
+  window.addEventListener('pointerup', () => { dragStart = null; });
+
+  function updateRadarTip() {
+    const el = document.getElementById('radarTipLine');
+    if (!el) return;
+    if (state.compassOn) {
+      el.textContent = '📱 Drži telefon pred sabo rahlo nagnjen proti nebu (~45°). Zelena puščica ▲ kaže naravnost pred tebe.';
+    } else if (state.skyMirror) {
+      el.textContent = '📱 Pogled NEBO: telefon dvigni proti nebu ali glej proti Jugu (Vzhod je levo, Zahod desno).';
+    } else {
+      el.textContent = '📱 Pogled KARTA: kot zemljevid na mizi (Sever zgoraj, Vzhod desno, Zahod levo).';
+    }
+  }
+
   function syncLayerButtons() {
     document.getElementById('layerStations').classList.toggle('active', state.layers.stations);
     document.getElementById('layerSats').classList.toggle('active', state.layers.sat);
@@ -1988,7 +2407,8 @@ function renderVoyagerTab() {
   async function toggleCompass() {
     const btn = document.getElementById('compassBtn'), hud = document.getElementById('compassHud'), mirrorBtn = document.getElementById('mirrorBtn');
     if (state.compassOn) {
-      state.compassOn = false; btn.classList.remove('active-green'); hud.classList.remove('show'); mirrorBtn.style.display = 'block'; return;
+      state.compassOn = false; btn.classList.remove('active-green'); hud.classList.remove('show'); mirrorBtn.style.display = 'block';
+      updateRadarTip(); return;
     }
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       try {
@@ -1997,6 +2417,7 @@ function renderVoyagerTab() {
     }
     if (!window.DeviceOrientationEvent) { alert('Naprava ne podpira kompasa.'); return; }
     state.compassOn = true; btn.classList.add('active-green'); hud.classList.add('show'); mirrorBtn.style.display = 'none';
+    updateRadarTip();
     window.addEventListener('deviceorientationabsolute', e => handleOrientationEvent(e, true));
     window.addEventListener('deviceorientation', e => handleOrientationEvent(e, false));
   }
@@ -2040,16 +2461,16 @@ function renderVoyagerTab() {
   canvas.addEventListener('mousemove', e => {
     const hit = findNearestSat(e.clientX, e.clientY);
     state.hoveredId = hit ? hit.id : null;
-    canvas.style.cursor = hit ? 'pointer' : 'crosshair';
+    if (state.zoom <= 1) canvas.style.cursor = hit ? 'pointer' : 'crosshair';
   });
   canvas.addEventListener('click', e => {
+    if (didDrag) { didDrag = false; return; }
     const hit = findNearestSat(e.clientX, e.clientY);
     if (hit) selectSatellite(hit.id, true);
   });
 
   document.getElementById('panelToggleBtn').addEventListener('click', () => {
-    state.panelOpen = !state.panelOpen;
-    syncPanelCollapse();
+    state.panelOpen = !state.panelOpen; syncPanelCollapse();
   });
 
   document.getElementById('tabObject').addEventListener('click', () => switchTab('object', true));
@@ -2060,7 +2481,7 @@ function renderVoyagerTab() {
   document.getElementById('tabAlerts').addEventListener('click', () => switchTab('alerts', true));
   document.getElementById('tabSolar').addEventListener('click', () => switchTab('solar', true));
   document.getElementById('tabMoon').addEventListener('click', () => switchTab('moon', true));
-  document.getElementById('tabNews').addEventListener('click', () => switchTab('news', true));
+  document.getElementById('tabNews').addEventListener('click', () => { state.highlightedEventId = null; switchTab('news', true); });
 
   document.getElementById('modeVisible').addEventListener('click', () => {
     state.filterMode = 'visible';
@@ -2116,6 +2537,7 @@ function renderVoyagerTab() {
   document.getElementById('mirrorBtn').addEventListener('click', () => {
     state.skyMirror = !state.skyMirror;
     document.getElementById('mirrorBtn').textContent = state.skyMirror ? '🔄 Nebo' : '🔄 Karta';
+    updateRadarTip();
   });
 
   document.getElementById('issLiveCamBtn').addEventListener('click', () => {
@@ -2146,6 +2568,9 @@ function renderVoyagerTab() {
   loadHeroIssPhoto();
   syncPanelCollapse();
   syncTabButtons();
+  updateRadarTip();
+  updateZoomUi();
+  updateNext24Banner();
   renderSidePanel();
   drawRadar();
   loadAllLayers(false);
