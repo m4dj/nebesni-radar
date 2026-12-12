@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.8</title>
+  <title>Orbital Watch v2.9</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=2.8" />
+  <link rel="stylesheet" href="style.css?v=2.9" />
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-     <span class="version-tag">v2.8 · Izdelava by m4dj</span>
+        <span class="version-tag">v2.9 · Izdelava by m4dj</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -61,6 +61,11 @@
       <div class="iss-strip-actions" id="issStripActions"></div>
     </div>
   </section>
+
+  <!-- STRNJENA VRSTICA: DOGODKI V NASLEDNJIH 24 URAH -->
+  <div class="next24-bar" id="next24Bar">
+    ⏳ Preverjam nebesne dogodke v naslednjih 24 urah...
+  </div>
 
   <!-- GLAVNA VSEBINA -->
   <main>
@@ -107,8 +112,20 @@
       <div class="radar-wrap">
         <canvas id="radar"></canvas>
         <div id="compassHud" class="compass-hud">🧭 Smer: --°</div>
+
+        <div class="zoom-controls" id="zoomControls">
+          <button id="zoomOutBtn" class="radar-overlay-btn btn-xs" title="Oddalji">−</button>
+          <button id="zoomResetBtn" class="radar-overlay-btn btn-xs" title="Ponastavi povečavo">1×</button>
+          <button id="zoomInBtn" class="radar-overlay-btn btn-xs" title="Povečaj območje ozvezdij">+</button>
+        </div>
+
         <button id="fullscreenBtn" class="radar-overlay-btn top-right" title="Celozaslonski način">⛶</button>
         <button id="mirrorBtn" class="radar-overlay-btn bottom-right" title="Obrni Vzhod/Zahod">🔄 Nebo</button>
+      </div>
+
+      <!-- NAPOTEK ZA DRŽANJE TELEFONA (VIDEN TUDI V FULLSCREEN) -->
+      <div class="radar-tip-line" id="radarTipLine">
+        📱 Drži telefon pred sabo: v načinu Nebo je Vzhod levo (kot ko gledaš proti Jugu).
       </div>
 
       <div class="legend">
@@ -157,49 +174,31 @@
       <div id="panelBody">
         <div class="cmd-deck" role="tablist" aria-label="Komandni pult">
           <button id="tabObject" class="cmd-key active">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🔭</span>
-            <span class="cmd-lbl">Objekt</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🔭</span><span class="cmd-lbl">Objekt</span>
           </button>
           <button id="tabIss" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🛰️</span>
-            <span class="cmd-lbl">ISS</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🛰️</span><span class="cmd-lbl">ISS</span>
           </button>
           <button id="tabStarlink" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🚂</span>
-            <span class="cmd-lbl">Starlink</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🚂</span><span class="cmd-lbl">Starlink</span>
           </button>
           <button id="tabVoyager" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🛸</span>
-            <span class="cmd-lbl">Voyager 1</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🛸</span><span class="cmd-lbl">Voyager 1</span>
           </button>
           <button id="tabLaunches" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🚀</span>
-            <span class="cmd-lbl">Izstrelitve</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🚀</span><span class="cmd-lbl">Izstrelitve</span>
           </button>
           <button id="tabAlerts" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">⚠️</span>
-            <span class="cmd-lbl">Space Alert</span>
+            <span class="cmd-led"></span><span class="cmd-ico">⚠️</span><span class="cmd-lbl">Space Alert</span>
           </button>
           <button id="tabSolar" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">☀️</span>
-            <span class="cmd-lbl">Izbruhi</span>
+            <span class="cmd-led"></span><span class="cmd-ico">☀️</span><span class="cmd-lbl">Izbruhi</span>
           </button>
           <button id="tabMoon" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🌕</span>
-            <span class="cmd-lbl">Luna</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🌕</span><span class="cmd-lbl">Luna</span>
           </button>
           <button id="tabNews" class="cmd-key">
-            <span class="cmd-led"></span>
-            <span class="cmd-ico">🌠</span>
-            <span class="cmd-lbl">Novičke</span>
+            <span class="cmd-led"></span><span class="cmd-ico">🌠</span><span class="cmd-lbl">Novičke</span>
           </button>
         </div>
 
@@ -216,6 +215,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=2.8"></script>
+<script src="app.js?v=2.9"></script>
 </body>
 </html>
