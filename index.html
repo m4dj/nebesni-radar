@@ -4,21 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060a12" />
-  <title>Orbital Watch v2.9</title>
+  <title>Orbital Watch v3.0</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=2.9" />
+  <link rel="stylesheet" href="style.css?v=3.0" />
   <script src="https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/dist/satellite.min.js"></script>
 </head>
 <body>
 
 <div class="app-shell">
   <!-- GLAVA ORBITAL WATCH -->
-  <header class="hero-header">
+  <header class="hero-header" id="heroHeader">
     <div class="hero-bg-photo" aria-hidden="true">
       <img id="heroIssImg" alt="" />
     </div>
+
+    <button id="installAppBtn" class="install-corner-btn" hidden title="Namesti kot aplikacijo" aria-label="Namesti kot aplikacijo">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+      </svg>
+    </button>
 
     <div class="hero-left">
       <div class="brand-row">
@@ -26,7 +34,7 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v2.9 · Izdelava by m4dj</span>
+        <span class="version-tag">v3.0 · Izdelava by m4dj</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
@@ -215,6 +223,14 @@
   </footer>
 </div>
 
-<script src="app.js?v=2.9"></script>
+<div id="installModal" class="install-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+  <div class="install-modal">
+    <h3 id="installModalTitle">Namesti kot aplikacijo</h3>
+    <p id="installModalBody"></p>
+    <button id="installModalClose" class="active">Zapri</button>
+  </div>
+</div>
+
+<script src="app.js?v=3.0"></script>
 </body>
 </html>

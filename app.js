@@ -76,7 +76,7 @@
   function downloadIcsEvent(title, startDate, endDate, description, filename) {
     const uid = `orbital-${Date.now()}-${Math.random().toString(36).slice(2)}@orbital-watch`;
     const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v2.9//SL',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbital Watch v3.0//SL',
       'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${toIcsUtc(new Date())}`,
       `DTSTART:${toIcsUtc(startDate)}`, `DTEND:${toIcsUtc(endDate)}`,
       `SUMMARY:${title}`, `DESCRIPTION:${description.replace(/\n/g, '\\n')}`,
@@ -2259,7 +2259,100 @@
     );
   });
 
+  function initPwaInstall() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const heroHeader = document.getElementById('heroHeader');
+    const btn = document.getElementById('installAppBtn');
+    const modal = document.getElementById('installModal');
+    const modalBody = document.getElementById('installModalBody');
+    const modalClose = document.getElementById('installModalClose');
+    if (!btn || !heroHeader) return;
+
+    let deferredPrompt = null;
+    const standaloneMq = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+    const isStandalone = () =>
+      Boolean(standaloneMq && standaloneMq.matches) ||
+      window.navigator.standalone === true ||
+      document.referrer.startsWith('android-app://');
+    const isIOS = () =>
+      /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    const setInstallVisible = (visible) => {
+      btn.hidden = !visible;
+      heroHeader.classList.toggle('has-install', visible);
+    };
+
+    const closeModal = () => {
+      if (modal) modal.hidden = true;
+    };
+
+    const openModal = (text) => {
+      if (!modal || !modalBody) return;
+      modalBody.textContent = text;
+      modal.hidden = false;
+    };
+
+    setInstallVisible(!isStandalone());
+
+    if (standaloneMq && standaloneMq.addEventListener) {
+      standaloneMq.addEventListener('change', (ev) => {
+        if (ev.matches) {
+          deferredPrompt = null;
+          setInstallVisible(false);
+          closeModal();
+        }
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (ev) => {
+      ev.preventDefault();
+      if (isStandalone()) return;
+      deferredPrompt = ev;
+      setInstallVisible(true);
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      setInstallVisible(false);
+      closeModal();
+    });
+
+    btn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice.catch(() => null);
+        deferredPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          setInstallVisible(false);
+        }
+        return;
+      }
+
+      if (isIOS()) {
+        openModal('V Safariju tapni ikono Deli (Share) na spodnji vrstici in izberi »Dodaj na začetni zaslon«.');
+        return;
+      }
+
+      openModal('Za namestitev odpri meni brskalnika (⋮) in izberi »Namesti aplikacijo« ali »Dodaj na začetni zaslon«.');
+    });
+
+    if (modalClose) modalClose.addEventListener('click', closeModal);
+    if (modal) {
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeModal();
+      });
+    }
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && modal && !modal.hidden) closeModal();
+    });
+  }
+
   // === ZAGON ===
+  initPwaInstall();
   loadHeroIssPhoto();
   syncPanelCollapse();
   syncTabButtons();
