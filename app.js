@@ -38,6 +38,7 @@
     livePositions: [],
     starlinkSummary: null,
     starlinkAllRecords: null,
+    starlinkTotalCount: null,
     launchesCache: null,
     neoCache: null,
     solarCache: null,
@@ -562,6 +563,8 @@
   }
 
   // === 9. CELESTRAK NALAGANJE (BREZ FIKSNIH GEO SATELITOV) ===
+  const inFlightCelesTrak = new Map();
+
   async function fetchCelesTrakGroup(group, forceFresh = false) {
     const cacheKey = `celestrak_v4_${group}`;
     let staleBackup = null;
@@ -570,32 +573,68 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.data)) {
-          if (!forceFresh && Date.now() - parsed.ts < CACHE_MAX_AGE_MS) {
-            return { records: parsed.data, cachedAt: parsed.ts, stale: false };
+          const totalCount = typeof parsed.totalCount === 'number' ? parsed.totalCount : parsed.data.length;
+          if (group === 'starlink' && totalCount > (state.starlinkTotalCount || 0)) {
+            state.starlinkTotalCount = totalCount;
           }
-          staleBackup = { records: parsed.data, cachedAt: parsed.ts, stale: true };
+          if (!forceFresh && Date.now() - parsed.ts < CACHE_MAX_AGE_MS) {
+            return { records: parsed.data, totalCount, cachedAt: parsed.ts, stale: false };
+          }
+          staleBackup = { records: parsed.data, totalCount, cachedAt: parsed.ts, stale: true };
         }
       }
     } catch (_) {}
 
-    try {
-      const resp = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`, { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      let records = await resp.json();
-      if (group === 'starlink') {
-        state.starlinkAllRecords = records;
-        records = [...records].sort((a, b) => (b.MEAN_MOTION || 0) - (a.MEAN_MOTION || 0)).slice(0, 180);
-      } else {
-        // Izločimo geostacionarne satelite (MEAN_MOTION < 2.0), da so na radarju le premikajoči objekti
-        records = records.filter(r => (r.MEAN_MOTION || 0) >= 2.0).slice(0, 180);
-      }
-      const ts = Date.now();
-      try { localStorage.setItem(cacheKey, JSON.stringify({ ts, data: records })); } catch (_) {}
-      return { records, cachedAt: ts, stale: false };
-    } catch (err) {
-      if (staleBackup) return staleBackup;
-      throw err;
+    if (inFlightCelesTrak.has(group)) {
+      return inFlightCelesTrak.get(group);
     }
+
+    const reqPromise = (async () => {
+      const urls = group === 'starlink'
+        ? [
+            'https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=json',
+            'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE=starlink&FORMAT=json'
+          ]
+        : [`https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group)}&FORMAT=json`];
+
+      let lastErr = null;
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) {
+            const detail = (await resp.text().catch(() => '')).trim().slice(0, 180);
+            const err = new Error(detail ? `HTTP ${resp.status}: ${detail}` : `HTTP ${resp.status}`);
+            err.status = resp.status;
+            throw err;
+          }
+          let records = await resp.json();
+          if (!Array.isArray(records)) throw new Error('Neveljaven format odgovora CelesTrak.');
+          let totalCount = records.length;
+          if (group === 'starlink') {
+            state.starlinkAllRecords = records;
+            state.starlinkTotalCount = totalCount;
+            records = [...records].sort((a, b) => (b.MEAN_MOTION || 0) - (a.MEAN_MOTION || 0)).slice(0, 180);
+          } else {
+            // Izločimo geostacionarne satelite (MEAN_MOTION < 2.0), da so na radarju le premikajoči objekti
+            records = records.filter(r => (r.MEAN_MOTION || 0) >= 2.0).slice(0, 180);
+            totalCount = records.length;
+          }
+          const ts = Date.now();
+          try { localStorage.setItem(cacheKey, JSON.stringify({ ts, data: records, totalCount })); } catch (_) {}
+          return { records, totalCount, cachedAt: ts, stale: false };
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+
+      if (staleBackup) return staleBackup;
+      throw lastErr || new Error('Povezava s CelesTrak ni uspela.');
+    })().finally(() => {
+      inFlightCelesTrak.delete(group);
+    });
+
+    inFlightCelesTrak.set(group, reqPromise);
+    return reqPromise;
   }
 
   function updateRefreshHeader() {
@@ -673,6 +712,9 @@
       state.lastRefreshTs = freshCount > 0 ? newestFreshTs : (fallbackTs || Date.now());
       state.passesCache.clear();
       state.issNextPass = null;
+      if (results[3] && results[3].status === 'fulfilled' && !results[3].value.stale) {
+        state.starlinkSummary = null;
+      }
       updateIssTopStrip();
       recomputePositions();
       if (state.activeTab) renderSidePanel();
@@ -1388,8 +1430,9 @@
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🚂 Analiziram Starlink orbite in iščem nizke vlakce...</div>`;
     try {
       if (!state.starlinkSummary) {
-        const { records } = await fetchCelesTrakGroup('starlink');
-        const all = state.starlinkAllRecords || records;
+        const fetched = await fetchCelesTrakGroup('starlink');
+        const records = fetched.records;
+        const totalCount = state.starlinkAllRecords?.length || fetched.totalCount || state.starlinkTotalCount || records.length;
         const lowBatch = records.filter(r => (r.MEAN_MOTION || 0) > 15.52).sort((a, b) => (b.MEAN_MOTION || 0) - (a.MEAN_MOTION || 0));
         const trains = [];
         for (const r of lowBatch) {
@@ -1406,7 +1449,7 @@
             trainPass = computeNextVisiblePasses(leadSatObj)[0] || null;
           } catch (_) {}
         }
-        state.starlinkSummary = { totalCount: all.length, lowCount: lowBatch.length, topTrain: trains[0] || null, trainPass, leadSatObj };
+        state.starlinkSummary = { totalCount, lowCount: lowBatch.length, topTrain: trains[0] || null, trainPass, leadSatObj };
       }
 
       if (state.activeTab !== 'starlink') return;
@@ -1471,8 +1514,27 @@
             `Poglej proti ${compassFullName(p.startDir)} (${p.startDir} → ${p.endDir}), maks. ${p.maxElev}°.`, 'starlink-vlakec.ics');
         });
       }
-    } catch (_) {
-      box.innerHTML = `<div class="info-block" style="color:var(--danger);">Napaka pri nalaganju Starlink podatkov.</div>`;
+    } catch (err) {
+      const msg = String(err?.message || '');
+      const isRateLimit = err?.status === 403 || msg.toLowerCase().includes('not updated');
+      const wrap = document.createElement('div');
+      wrap.className = 'info-block';
+      wrap.style.color = 'var(--danger)';
+      const title = document.createElement('strong');
+      title.style.display = 'block';
+      title.style.marginBottom = '4px';
+      title.textContent = isRateLimit
+        ? 'CelesTrak začasno omejuje prenos Starlink podatkov (HTTP 403).'
+        : 'Napaka pri nalaganju Starlink podatkov.';
+      const note = document.createElement('span');
+      note.style.fontSize = '0.78rem';
+      note.style.color = 'var(--muted)';
+      note.textContent = isRateLimit
+        ? 'CelesTrak dovoli prenos skupine Starlink enkrat na 2 uri z istega IP-ja. Poskusi znova pozneje.'
+        : (msg || 'Preveri internetno povezavo in poskusi znova.');
+      wrap.appendChild(title);
+      wrap.appendChild(note);
+      box.replaceChildren(wrap);
     }
   }
 
