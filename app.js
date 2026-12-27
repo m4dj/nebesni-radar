@@ -11,6 +11,7 @@
     lat: 46.0569,
     lon: 14.5058,
     altKm: 0.3,
+    placeName: 'Ljubljana',
     filterMode: 'all',
     layers: { stations: true, sat: true, starlink: true, debris: true },
     showStars: true,
@@ -643,7 +644,7 @@
     if (!state.lastRefreshTs) return;
     const last = new Date(state.lastRefreshTs), next = new Date(state.lastRefreshTs + CACHE_MAX_AGE_MS);
     el.textContent = state.usedStaleBackup
-      ? `⚠️ Shranjeno: ${formatTime(last)} (strežnik zaseden)`
+      ? `⚠️ Shranjeno: ${formatTime(last)} (omejitev strežnika)`
       : `🔄 Osveženo: ${formatTime(last)} · Naslednja: ${formatTime(next)}`;
   }
 
@@ -1516,21 +1517,23 @@
       }
     } catch (err) {
       const msg = String(err?.message || '');
-      const isRateLimit = err?.status === 403 || msg.toLowerCase().includes('not updated');
+      const isRateLimit = err?.status === 403 || err?.status === 429 || msg.toLowerCase().includes('not updated');
       const wrap = document.createElement('div');
       wrap.className = 'info-block';
-      wrap.style.color = 'var(--danger)';
+      wrap.style.borderColor = isRateLimit ? 'rgba(251,191,36,0.45)' : 'rgba(248,113,113,0.45)';
+      wrap.style.background = isRateLimit ? 'rgba(251,191,36,0.08)' : '';
+      wrap.style.color = isRateLimit ? 'var(--gold)' : 'var(--danger)';
       const title = document.createElement('strong');
       title.style.display = 'block';
       title.style.marginBottom = '4px';
       title.textContent = isRateLimit
-        ? 'CelesTrak začasno omejuje prenos Starlink podatkov (HTTP 403).'
+        ? '⏳ Omejitev strežnika CelesTrak (ni napaka aplikacije)'
         : 'Napaka pri nalaganju Starlink podatkov.';
       const note = document.createElement('span');
       note.style.fontSize = '0.78rem';
-      note.style.color = 'var(--muted)';
+      note.style.color = '#cbd5e1';
       note.textContent = isRateLimit
-        ? 'CelesTrak dovoli prenos skupine Starlink enkrat na 2 uri z istega IP-ja. Poskusi znova pozneje.'
+        ? 'Strežnik CelesTrak začasno omejuje ponovni prenos podatkov Starlink (dovoljeno enkrat na 2 uri z istega IP-naslova). Podatki se bodo znova naložili, ko omejitev poteče.'
         : (msg || 'Preveri internetno povezavo in poskusi znova.');
       wrap.appendChild(title);
       wrap.appendChild(note);
@@ -2204,19 +2207,53 @@
 
   document.getElementById('refreshDataBtn').addEventListener('click', () => loadAllLayers(true));
 
+  let geoLookupSeq = 0;
+
+  async function resolvePlaceName(lat, lon) {
+    const cacheKey = `geo_name_${lat.toFixed(2)}_${lon.toFixed(2)}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return cached;
+    } catch (_) {}
+
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat.toFixed(5))}&lon=${encodeURIComponent(lon.toFixed(5))}&zoom=13&accept-language=sl`;
+      const resp = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const addr = data?.address || {};
+      const rawName = addr.city || addr.town || addr.village || addr.municipality || addr.hamlet || addr.suburb || addr.locality || addr.county || data?.name || '';
+      const cleanName = String(rawName).replace(/^Občina\s+/i, '').trim();
+      if (cleanName) {
+        try { localStorage.setItem(cacheKey, cleanName); } catch (_) {}
+        return cleanName;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   document.getElementById('gpsBtn').addEventListener('click', () => {
     if (!navigator.geolocation) { alert('Brskalnik ne podpira GPS lokacije.'); return; }
-    document.getElementById('locBadge').textContent = '📍 Iščem...';
+    const locBadge = document.getElementById('locBadge');
+    locBadge.textContent = '📍 Iščem...';
     navigator.geolocation.getCurrentPosition(
-      pos => {
+      async pos => {
         state.lat = pos.coords.latitude; state.lon = pos.coords.longitude;
         state.altKm = (pos.coords.altitude || 300) / 1000;
+        state.placeName = 'Lokacija';
         state.passesCache.clear(); state.issNextPass = null; state.starlinkSummary = null;
-        document.getElementById('locBadge').textContent = `📍 Lokacija (${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°)`;
+        const coordText = `${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°`;
+        locBadge.textContent = `📍 ${state.placeName} (${coordText})`;
         updateIssTopStrip(); recomputePositions(); renderSidePanel();
+
+        const seq = ++geoLookupSeq;
+        const name = await resolvePlaceName(state.lat, state.lon);
+        if (seq !== geoLookupSeq || !name) return;
+        state.placeName = name;
+        locBadge.textContent = `📍 ${name} (${coordText})`;
       },
       () => {
-        document.getElementById('locBadge').textContent = `📍 Ljubljana (${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°)`;
+        locBadge.textContent = `📍 ${state.placeName} (${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°)`;
         alert('Dostop do GPS ni bil odobren (uporabljena je Ljubljana).');
       }
     );
