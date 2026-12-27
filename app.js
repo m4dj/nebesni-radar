@@ -2271,6 +2271,45 @@
     const modalClose = document.getElementById('installModalClose');
     if (!btn || !heroHeader) return;
 
+    const INSTALLED_KEY = 'ow_app_installed';
+    const HUB_SESSION_KEY = 'ow_opened_from_hub';
+    const appBasePath = new URL('./', window.location.href).pathname;
+
+    const getInstalledFlag = () => {
+      try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (_) { return false; }
+    };
+    const setInstalledFlag = (val) => {
+      try {
+        if (val) localStorage.setItem(INSTALLED_KEY, '1');
+        else localStorage.removeItem(INSTALLED_KEY);
+      } catch (_) {}
+    };
+
+    const detectOpenedFromHub = () => {
+      try {
+        if (sessionStorage.getItem(HUB_SESSION_KEY) === '1') return true;
+      } catch (_) {}
+
+      let fromHub = false;
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('from') || params.has('launcher') || params.has('hub')) {
+        fromHub = true;
+      } else if (document.referrer) {
+        try {
+          const refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin && !refUrl.pathname.startsWith(appBasePath)) {
+            fromHub = true;
+          }
+        } catch (_) {}
+      }
+
+      if (fromHub) {
+        try { sessionStorage.setItem(HUB_SESSION_KEY, '1'); } catch (_) {}
+      }
+      return fromHub;
+    };
+
+    const openedFromHub = detectOpenedFromHub();
     let deferredPrompt = null;
     const standaloneMq = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
     const isStandalone = () =>
@@ -2296,11 +2335,17 @@
       modal.hidden = false;
     };
 
-    setInstallVisible(!isStandalone());
+    const shouldShowInstall = () => {
+      if (!isStandalone()) return true;
+      if (openedFromHub && !getInstalledFlag()) return true;
+      return Boolean(deferredPrompt);
+    };
+
+    setInstallVisible(shouldShowInstall());
 
     if (standaloneMq && standaloneMq.addEventListener) {
       standaloneMq.addEventListener('change', (ev) => {
-        if (ev.matches) {
+        if (ev.matches && !openedFromHub) {
           deferredPrompt = null;
           setInstallVisible(false);
           closeModal();
@@ -2310,13 +2355,14 @@
 
     window.addEventListener('beforeinstallprompt', (ev) => {
       ev.preventDefault();
-      if (isStandalone()) return;
       deferredPrompt = ev;
+      setInstalledFlag(false);
       setInstallVisible(true);
     });
 
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
+      setInstalledFlag(true);
       setInstallVisible(false);
       closeModal();
     });
@@ -2327,6 +2373,7 @@
         const choice = await deferredPrompt.userChoice.catch(() => null);
         deferredPrompt = null;
         if (choice && choice.outcome === 'accepted') {
+          setInstalledFlag(true);
           setInstallVisible(false);
         }
         return;
@@ -2334,6 +2381,11 @@
 
       if (isIOS()) {
         openModal('V Safariju tapni ikono Deli (Share) na spodnji vrstici in izberi »Dodaj na začetni zaslon«.');
+        return;
+      }
+
+      if (openedFromHub && isStandalone()) {
+        openModal('Ker si Nebesni Radar odprl znotraj druge aplikacije, tapni meni (⋮) in izberi »Odpri v brskalniku«, nato pa »Namesti aplikacijo«.');
         return;
       }
 
