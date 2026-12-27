@@ -2272,8 +2272,6 @@
     if (!btn || !heroHeader) return;
 
     const INSTALLED_KEY = 'ow_app_installed';
-    const HUB_SESSION_KEY = 'ow_opened_from_hub';
-    const appBasePath = new URL('./', window.location.href).pathname;
 
     const getInstalledFlag = () => {
       try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (_) { return false; }
@@ -2285,31 +2283,6 @@
       } catch (_) {}
     };
 
-    const detectOpenedFromHub = () => {
-      try {
-        if (sessionStorage.getItem(HUB_SESSION_KEY) === '1') return true;
-      } catch (_) {}
-
-      let fromHub = false;
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('from') || params.has('launcher') || params.has('hub')) {
-        fromHub = true;
-      } else if (document.referrer) {
-        try {
-          const refUrl = new URL(document.referrer);
-          if (refUrl.origin === window.location.origin && !refUrl.pathname.startsWith(appBasePath)) {
-            fromHub = true;
-          }
-        } catch (_) {}
-      }
-
-      if (fromHub) {
-        try { sessionStorage.setItem(HUB_SESSION_KEY, '1'); } catch (_) {}
-      }
-      return fromHub;
-    };
-
-    const openedFromHub = detectOpenedFromHub();
     let deferredPrompt = null;
     const standaloneMq = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
     const isStandalone = () =>
@@ -2336,16 +2309,16 @@
     };
 
     const shouldShowInstall = () => {
-      if (!isStandalone()) return true;
-      if (openedFromHub && !getInstalledFlag()) return true;
-      return Boolean(deferredPrompt);
+      if (isIOS() && isStandalone()) return false;
+      if (getInstalledFlag()) return Boolean(deferredPrompt);
+      return true;
     };
 
     setInstallVisible(shouldShowInstall());
 
     if (standaloneMq && standaloneMq.addEventListener) {
       standaloneMq.addEventListener('change', (ev) => {
-        if (ev.matches && !openedFromHub) {
+        if (ev.matches && (isIOS() || getInstalledFlag())) {
           deferredPrompt = null;
           setInstallVisible(false);
           closeModal();
@@ -2384,8 +2357,8 @@
         return;
       }
 
-      if (openedFromHub && isStandalone()) {
-        openModal('Ker si Nebesni Radar odprl znotraj druge aplikacije, tapni meni (⋮) in izberi »Odpri v brskalniku«, nato pa »Namesti aplikacijo«.');
+      if (isStandalone()) {
+        openModal('Če si Nebesni Radar odprl znotraj druge aplikacije (npr. zbirke), tapni meni (⋮) in izberi »Odpri v brskalniku«, nato pa »Namesti aplikacijo«.');
         return;
       }
 
