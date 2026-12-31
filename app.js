@@ -567,7 +567,7 @@
   const inFlightCelesTrak = new Map();
 
   async function fetchCelesTrakGroup(group, forceFresh = false) {
-    const cacheKey = `celestrak_v4_${group}`;
+    const cacheKey = `nebesni_radar_celestrak_v4_${group}`;
     let staleBackup = null;
     try {
       const raw = localStorage.getItem(cacheKey);
@@ -1545,7 +1545,7 @@
     const box = document.getElementById('sideContent');
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🚀 Nalagam prihajajoče izstrelitve raket...</div>`;
     try {
-      const cacheKey = 'll2_upcoming_v1';
+      const cacheKey = 'nebesni_radar_ll2_upcoming_v1';
       let launches = state.launchesCache;
       if (!launches) {
         try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 3600000) launches = p.data; } } catch (_) {}
@@ -1603,7 +1603,7 @@
     box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">⚠️ Povezujem se z NASA bazo bližnjih asteroidov...</div>`;
     try {
       const today = new Date(), end = new Date(today.getTime() + 3 * 86400000);
-      const fmt = d => d.toISOString().slice(0, 10), cacheKey = `nasa_neo_${fmt(today)}`;
+      const fmt = d => d.toISOString().slice(0, 10), cacheKey = `nebesni_radar_nasa_neo_${fmt(today)}`;
       let neos = state.neoCache;
       if (!neos) {
         try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 6 * 3600000) neos = p.data; } } catch (_) {}
@@ -1833,7 +1833,7 @@
   }
 
   async function fetchVoyagerLiveNews() {
-    const cacheKey = 'sfnews_voyager1_v2';
+    const cacheKey = 'nebesni_radar_sfnews_voyager1_v2';
     try { const raw = localStorage.getItem(cacheKey); if (raw) { const p = JSON.parse(raw); if (Date.now() - p.ts < 6 * 3600 * 1000) return p.data; } } catch (_) {}
     try {
       const res = await fetch('https://api.spaceflightnewsapi.net/v4/articles/?search=Voyager%201&limit=10');
@@ -2210,7 +2210,7 @@
   let geoLookupSeq = 0;
 
   async function resolvePlaceName(lat, lon) {
-    const cacheKey = `geo_name_${lat.toFixed(2)}_${lon.toFixed(2)}`;
+    const cacheKey = `nebesni_radar_geo_name_${lat.toFixed(2)}_${lon.toFixed(2)}`;
     try {
       const cached = localStorage.getItem(cacheKey);
       if (cached) return cached;
@@ -2261,7 +2261,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
     }
 
     const heroHeader = document.getElementById('heroHeader');
@@ -2271,7 +2271,7 @@
     const modalClose = document.getElementById('installModalClose');
     if (!btn || !heroHeader) return;
 
-    const INSTALLED_KEY = 'ow_app_installed';
+    const INSTALLED_KEY = 'nebesni_radar_app_installed';
 
     const getInstalledFlag = () => {
       try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (_) { return false; }
