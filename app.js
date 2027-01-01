@@ -288,50 +288,83 @@
     ctx.strokeStyle = hGrad; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(cx - r - pad, cy); ctx.lineTo(cx + r + pad, cy); ctx.stroke();
 
-    const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
-    arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
-    arcGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.85)');
-    arcGrad.addColorStop(1, 'rgba(251, 146, 60, 0.35)');
-    ctx.strokeStyle = arcGrad; ctx.lineWidth = 2.4;
+    // Osnovni črtkani lok (celotna pot med vzhodom in zahodom)
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+    ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0, false); ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = '#fb923c';
-    ctx.beginPath(); ctx.arc(cx - r, cy, 2.3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cx + r, cy, 2.3, 0, Math.PI * 2); ctx.fill();
-
-    let isDay = false, arcAngle = Math.PI * 1.5;
+    let isDay = false, progress = 0.5;
     if (rise && set) {
       const nowMs = now.getTime(), riseMs = rise.getTime(), setMs = set.getTime();
       if (nowMs >= riseMs && nowMs <= setMs) {
         isDay = true;
-        arcAngle = Math.PI + ((nowMs - riseMs) / (setMs - riseMs)) * Math.PI;
+        progress = Math.max(0, Math.min(1, (nowMs - riseMs) / (setMs - riseMs)));
+      } else if (nowMs > setMs) {
+        const nextRise = calcSunZenithTime(new Date(nowMs + 86400000), state.lat, state.lon, true, 90.833);
+        const endMs = nextRise ? nextRise.getTime() : setMs + 12 * 3600000;
+        progress = Math.max(0, Math.min(1, (nowMs - setMs) / Math.max(1, endMs - setMs)));
+      } else {
+        const prevSet = calcSunZenithTime(new Date(nowMs - 86400000), state.lat, state.lon, false, 90.833);
+        const startMs = prevSet ? prevSet.getTime() : riseMs - 12 * 3600000;
+        progress = Math.max(0, Math.min(1, (nowMs - startMs) / Math.max(1, riseMs - startMs)));
       }
     }
 
+    const activeAngle = Math.PI + progress * Math.PI;
+
+    // Izpolnjen del loka do trenutnega položaja
     if (isDay) {
-      const px = cx + r * Math.cos(arcAngle), py = cy + r * Math.sin(arcAngle);
+      const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+      arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.65)');
+      arcGrad.addColorStop(1, 'rgba(251, 191, 36, 0.98)');
+      ctx.strokeStyle = arcGrad; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, activeAngle, false); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, activeAngle, false); ctx.stroke();
+    }
+
+    // Točki vzhoda in zahoda na obzorju
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath(); ctx.arc(cx - r, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + r, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+
+    const px = cx + r * Math.cos(activeAngle);
+    const py = cy + r * Math.sin(activeAngle);
+
+    // Navpična črtica od trenutnega položaja do obzorja za lažjo orientacijo
+    ctx.save();
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = isDay ? 'rgba(254, 240, 138, 0.4)' : 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
+    ctx.restore();
+
+    if (isDay) {
       const glow = ctx.createRadialGradient(px, py, 1, px, py, 11);
       glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-      glow.addColorStop(0.5, 'rgba(251, 191, 36, 0.42)');
+      glow.addColorStop(0.5, 'rgba(251, 191, 36, 0.45)');
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.1;
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
         ctx.beginPath();
-        ctx.moveTo(px + Math.cos(a) * 5.2, py + Math.sin(a) * 5.2);
-        ctx.lineTo(px + Math.cos(a) * 7.6, py + Math.sin(a) * 7.6);
+        ctx.moveTo(px + Math.cos(a) * 5, py + Math.sin(a) * 5);
+        ctx.lineTo(px + Math.cos(a) * 7.2, py + Math.sin(a) * 7.2);
         ctx.stroke();
       }
-      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
     } else {
-      const mx = cx, my = cy - Math.max(15, r * 0.44);
-      const mGlow = ctx.createRadialGradient(mx, my, 1, mx, my, 12);
-      mGlow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+      const mGlow = ctx.createRadialGradient(px, py, 1, px, py, 10);
+      mGlow.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
       mGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = mGlow; ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(mx, my, 5.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#091120'; ctx.beginPath(); ctx.arc(mx + 2.4, my - 1.3, 4.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = mGlow; ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(px, py, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0b1322'; ctx.beginPath(); ctx.arc(px + 1.9, py - 1.1, 3.8, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -824,8 +857,10 @@
     drawSunArcWidget(now, sunLook.elevDeg);
     updateNext24Banner();
 
-    document.getElementById('clockStatus').textContent =
-      (state.simSpeed > 1 ? `⏩ ${state.simSpeed}× · ` : '') + now.toLocaleTimeString('sl-SI');
+    const clockEl = document.getElementById('clockStatus');
+    if (clockEl) {
+      clockEl.textContent = (state.simSpeed > 1 ? `⏩ ${state.simSpeed}× · ` : '') + now.toLocaleTimeString('sl-SI');
+    }
 
     const visibleList = [];
     for (const sat of state.satellites) {

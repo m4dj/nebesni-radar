@@ -20,23 +20,32 @@
       <img id="heroIssImg" alt="" />
     </div>
 
-    <button id="installAppBtn" class="install-corner-btn" hidden title="Namesti kot aplikacijo" aria-label="Namesti kot aplikacijo">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3v12" />
-        <path d="m7 10 5 5 5-5" />
-        <path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
-      </svg>
-    </button>
+    <div class="corner-actions">
+      <button id="refreshDataBtn" class="corner-icon-btn" title="Ročno posodobi orbite" aria-label="Ročno posodobi orbite">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 16h5v5" />
+        </svg>
+      </button>
+      <button id="installAppBtn" class="install-corner-btn" hidden title="Namesti kot aplikacijo" aria-label="Namesti kot aplikacijo">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+        </svg>
+      </button>
+    </div>
 
     <div class="hero-left">
       <div class="brand-row">
         <div class="live-dot" title="Prenos v živo"></div>
         <h1 class="shimmer-title">Orbital Watch</h1>
+        <span class="version-tag">v3.0 · by m4dj</span>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v3.0 · by m4dj</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
-        <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
     </div>
 
@@ -56,18 +65,18 @@
     </div>
 
     <div class="hero-sun-strip">
-      <div class="hero-sun-arc">
-        <canvas id="sunArcCanvas" width="144" height="48"></canvas>
-      </div>
       <div class="hero-sun-info">
         <div class="hero-sun-top">
           <span class="hero-sun-label"><span id="sunTitleIcon">🌙</span> <strong>Čas za opazovanje</strong></span>
-          <span id="clockStatus" class="sun-widget-clock">--:--:--</span>
         </div>
-        <div class="hero-sun-bottom">
-          <span class="hero-sun-times">🌅 <strong id="sunriseTime">--:--</strong> · 🌇 <strong id="sunsetTime">--:--</strong></span>
-          <span id="sunStatus" class="hero-sun-status">Izračunavam temno noč...</span>
+        <span id="sunStatus" class="hero-sun-status">Izračunavam temno noč...</span>
+      </div>
+      <div class="hero-arc-inline">
+        <span class="hero-sun-end">🌅 <strong id="sunriseTime">--:--</strong></span>
+        <div class="hero-sun-arc">
+          <canvas id="sunArcCanvas" width="136" height="44"></canvas>
         </div>
+        <span class="hero-sun-end">🌇 <strong id="sunsetTime">--:--</strong></span>
       </div>
     </div>
   </header>
