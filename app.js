@@ -43,6 +43,9 @@
     launchesCache: null,
     neoCache: null,
     solarCache: null,
+    telescopeId: 'jwst',
+    telescopeOffset: 0,
+    telescopeCache: new Map(),
     voyagerFactIdx: Math.floor(Math.random() * 10),
     solarFactIdx: Math.floor(Math.random() * 8),
     moonFactIdx: Math.floor(Math.random() * 8),
@@ -275,24 +278,26 @@
     const ctx = c.getContext('2d'), w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
 
-    const cx = w / 2, cy = h - 14, r = 68;
-    const hGrad = ctx.createLinearGradient(cx - r - 34, cy, cx + r + 34, cy);
+    const cx = w / 2, cy = h - 7;
+    const r = Math.max(22, Math.min(w * 0.34, h - 13));
+    const pad = Math.min(20, (w - r * 2) / 2);
+    const hGrad = ctx.createLinearGradient(cx - r - pad, cy, cx + r + pad, cy);
     hGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.52)');
+    hGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.55)');
     hGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.strokeStyle = hGrad; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(cx - r - 34, cy); ctx.lineTo(cx + r + 34, cy); ctx.stroke();
+    ctx.strokeStyle = hGrad; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx - r - pad, cy); ctx.lineTo(cx + r + pad, cy); ctx.stroke();
 
     const arcGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
     arcGrad.addColorStop(0, 'rgba(251, 146, 60, 0.35)');
     arcGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.85)');
     arcGrad.addColorStop(1, 'rgba(251, 146, 60, 0.35)');
-    ctx.strokeStyle = arcGrad; ctx.lineWidth = 3;
+    ctx.strokeStyle = arcGrad; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0, false); ctx.stroke();
 
     ctx.fillStyle = '#fb923c';
-    ctx.beginPath(); ctx.arc(cx - r, cy, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cx + r, cy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx - r, cy, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + r, cy, 2.3, 0, Math.PI * 2); ctx.fill();
 
     let isDay = false, arcAngle = Math.PI * 1.5;
     if (rise && set) {
@@ -305,28 +310,28 @@
 
     if (isDay) {
       const px = cx + r * Math.cos(arcAngle), py = cy + r * Math.sin(arcAngle);
-      const glow = ctx.createRadialGradient(px, py, 2, px, py, 16);
+      const glow = ctx.createRadialGradient(px, py, 1, px, py, 11);
       glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-      glow.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+      glow.addColorStop(0.5, 'rgba(251, 191, 36, 0.42)');
       glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.1;
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
         ctx.beginPath();
-        ctx.moveTo(px + Math.cos(a) * 8, py + Math.sin(a) * 8);
-        ctx.lineTo(px + Math.cos(a) * 11.5, py + Math.sin(a) * 11.5);
+        ctx.moveTo(px + Math.cos(a) * 5.2, py + Math.sin(a) * 5.2);
+        ctx.lineTo(px + Math.cos(a) * 7.6, py + Math.sin(a) * 7.6);
         ctx.stroke();
       }
-      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px, py, 5.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
     } else {
-      const mx = cx, my = cy - 28;
-      const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 18);
+      const mx = cx, my = cy - Math.max(15, r * 0.44);
+      const mGlow = ctx.createRadialGradient(mx, my, 1, mx, my, 12);
       mGlow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
       mGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = mGlow; ctx.beginPath(); ctx.arc(mx, my, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(mx, my, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#091120'; ctx.beginPath(); ctx.arc(mx + 3.5, my - 2, 6.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = mGlow; ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(mx, my, 5.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#091120'; ctx.beginPath(); ctx.arc(mx + 2.4, my - 1.3, 4.7, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -1221,10 +1226,11 @@
     const map = {
       object: 'tabObject', iss: 'tabIss', starlink: 'tabStarlink',
       voyager: 'tabVoyager', launches: 'tabLaunches', alerts: 'tabAlerts',
-      solar: 'tabSolar', moon: 'tabMoon', news: 'tabNews'
+      solar: 'tabSolar', moon: 'tabMoon', telescopes: 'tabTelescopes', news: 'tabNews'
     };
     Object.entries(map).forEach(([k, id]) => {
-      document.getElementById(id).classList.toggle('active', k === state.activeTab);
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('active', k === state.activeTab);
     });
     document.getElementById('sideContent').classList.toggle('is-hidden', state.activeTab === null);
   }
@@ -1263,6 +1269,7 @@
     else if (state.activeTab === 'alerts') renderAlertsTab();
     else if (state.activeTab === 'solar') renderSolarTab();
     else if (state.activeTab === 'moon') renderMoonTab();
+    else if (state.activeTab === 'telescopes') renderTelescopesTab();
     else if (state.activeTab === 'news') renderNewsTab();
     else renderObjectTab();
   }
@@ -1944,6 +1951,190 @@
     });
   }
 
+  const SPACE_TELESCOPES = [
+    {
+      id: 'jwst',
+      label: 'JWST',
+      fullName: 'James Webb Space Telescope',
+      agency: 'NASA / ESA / CSA',
+      launchDate: '2021-12-25',
+      location: 'Lagrangeeva točka L2 (~1,5 mio km od Zemlje)',
+      purpose: 'Infrardeče opazovanje prvih galaksij, meglic in atmosfer eksoplanetov.',
+      query: 'James Webb Space Telescope nebula galaxy'
+    },
+    {
+      id: 'hubble',
+      label: 'Hubble',
+      fullName: 'Hubble Space Telescope',
+      agency: 'NASA / ESA',
+      launchDate: '1990-04-24',
+      location: 'Nizka Zemljina orbita (~535 km)',
+      purpose: 'Opazovanje vesolja v vidni, UV in bližnji infrardeči svetlobi.',
+      query: 'Hubble Space Telescope galaxy nebula'
+    },
+    {
+      id: 'chandra',
+      label: 'Chandra',
+      fullName: 'Chandra X-ray Observatory',
+      agency: 'NASA',
+      launchDate: '1999-07-23',
+      location: 'Visoko eliptična orbita (do ~139.000 km)',
+      purpose: 'Rentgensko opazovanje črnih lukenj, supernov in vročega plina.',
+      query: 'Chandra X-ray Observatory'
+    },
+    {
+      id: 'fermi',
+      label: 'Fermi',
+      fullName: 'Fermi Gamma-ray Space Telescope',
+      agency: 'NASA',
+      launchDate: '2008-06-11',
+      location: 'Nizka Zemljina orbita (~550 km)',
+      purpose: 'Spremljanje najmočnejših izbruhov žarkov gama, pulzarjev in kvazarjev.',
+      query: 'Fermi Gamma-ray Space Telescope sky'
+    }
+  ];
+
+  function formatTimeInSpace(isoDate) {
+    const launch = new Date(isoDate);
+    const diffDays = Math.max(0, Math.floor((Date.now() - launch.getTime()) / 86400000));
+    const years = Math.floor(diffDays / 365.2425);
+    const days = Math.floor(diffDays % 365.2425);
+    return `${years} let, ${days} dni`;
+  }
+
+  async function fetchNasaLibraryImages(query, cacheKey, maxAgeMs = 12 * 3600000) {
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.items) && parsed.items.length && Date.now() - parsed.ts < maxAgeMs) {
+          return parsed.items;
+        }
+      }
+    } catch (_) {}
+
+    const url = `https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=image&page_size=20`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const rawItems = data?.collection?.items || [];
+    const items = rawItems
+      .map((item) => {
+        const meta = item?.data?.[0];
+        const link = item?.links?.find((l) => l.render === 'image' && l.href);
+        if (!meta || !link) return null;
+        const cleanDesc = String(meta.description || meta.description_508 || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 320);
+        return {
+          title: String(meta.title || 'Vesoljska fotografija'),
+          date: String(meta.date_created || '').slice(0, 10),
+          description: cleanDesc,
+          center: String(meta.center || 'NASA'),
+          url: String(link.href)
+        };
+      })
+      .filter(Boolean);
+
+    if (items.length) {
+      try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items })); } catch (_) {}
+    }
+    return items;
+  }
+
+  async function renderTelescopesTab() {
+    const box = document.getElementById('sideContent');
+    const tel = SPACE_TELESCOPES.find((t) => t.id === state.telescopeId) || SPACE_TELESCOPES[0];
+    state.telescopeId = tel.id;
+
+    box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">🌌 Nalagam posnetke teleskopa ${tel.label}...</div>`;
+
+    try {
+      let items = state.telescopeCache.get(tel.id);
+      if (!items) {
+        items = await fetchNasaLibraryImages(tel.query, `nebesni_radar_telescopes_v1_${tel.id}`, 24 * 3600000);
+        state.telescopeCache.set(tel.id, items);
+      }
+      if (state.activeTab !== 'telescopes') return;
+      if (!items.length) throw new Error('Ni najdenih slik.');
+
+      const daySeed = Math.floor(Date.now() / 86400000);
+      const item = items[(daySeed + state.telescopeOffset) % items.length];
+      const imgDate = item.date ? new Date(item.date).toLocaleDateString('sl-SI') : '—';
+
+      box.replaceChildren();
+
+      const pills = document.createElement('div');
+      pills.className = 'telescope-pills';
+      SPACE_TELESCOPES.forEach((t) => {
+        const b = document.createElement('button');
+        b.className = `btn-sm${t.id === tel.id ? ' active' : ''}`;
+        b.textContent = t.label;
+        b.addEventListener('click', () => {
+          state.telescopeId = t.id;
+          state.telescopeOffset = 0;
+          renderTelescopesTab();
+        });
+        pills.appendChild(b);
+      });
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'btn-sm spacer';
+      nextBtn.textContent = '↻ Druga slika';
+      nextBtn.addEventListener('click', () => {
+        state.telescopeOffset += 1;
+        renderTelescopesTab();
+      });
+      pills.appendChild(nextBtn);
+      box.appendChild(pills);
+
+      const photoBox = document.createElement('div');
+      photoBox.className = 'photo-box telescope-photo';
+      const img = document.createElement('img');
+      img.src = item.url;
+      img.alt = item.title;
+      const cap = document.createElement('span');
+      cap.className = 'photo-caption';
+      cap.textContent = `${tel.label} · ${item.center} · ${imgDate}`;
+      photoBox.append(img, cap);
+      box.appendChild(photoBox);
+
+      const infoCard = document.createElement('div');
+      infoCard.className = 'info-block';
+      const h = document.createElement('strong');
+      h.style.color = '#fff';
+      h.style.display = 'block';
+      h.textContent = item.title;
+      const metaLine = document.createElement('div');
+      metaLine.className = 'event-meta';
+      metaLine.textContent = `📸 ${tel.fullName} · ${imgDate}`;
+      const desc = document.createElement('p');
+      desc.className = 'telescope-desc';
+      desc.textContent = item.description ? `${item.description}${item.description.length >= 320 ? '…' : ''}` : 'Posnetek vesoljskega teleskopa iz arhiva NASA Image Library.';
+      infoCard.append(h, metaLine, desc);
+      box.appendChild(infoCard);
+
+      const metrics = document.createElement('div');
+      metrics.className = 'metrics';
+      const m1 = document.createElement('div');
+      m1.className = 'metric';
+      m1.innerHTML = `<div class="metric-label">V vesolju</div><div class="metric-val">${formatTimeInSpace(tel.launchDate)}</div><div class="metric-hint">Izstreljen: ${new Date(tel.launchDate).toLocaleDateString('sl-SI')}</div>`;
+      const m2 = document.createElement('div');
+      m2.className = 'metric';
+      m2.innerHTML = `<div class="metric-label">Agencija</div><div class="metric-val" style="font-size:0.88rem;">${tel.agency}</div><div class="metric-hint">Aktivna misija</div>`;
+      metrics.append(m1, m2);
+      box.appendChild(metrics);
+
+      const specs = document.createElement('div');
+      specs.className = 'kid-box';
+      specs.innerHTML = `<strong>${tel.fullName}</strong><div><strong>📍 Lokacija:</strong> ${tel.location}</div><div style="margin-top:4px;"><strong>🎯 Namen:</strong> ${tel.purpose}</div>`;
+      box.appendChild(specs);
+    } catch (_) {
+      box.innerHTML = `<div class="info-block" style="color:var(--danger);">Slike vesoljskih teleskopov trenutno niso dosegljive. Poskusi pozneje.</div>`;
+    }
+  }
+
   function renderNewsTab() {
     const box = document.getElementById('sideContent');
     const now = new Date(), moon = getMoonPhaseInfo(now);
@@ -2142,6 +2333,7 @@
   document.getElementById('tabAlerts').addEventListener('click', () => switchTab('alerts', true));
   document.getElementById('tabSolar').addEventListener('click', () => switchTab('solar', true));
   document.getElementById('tabMoon').addEventListener('click', () => switchTab('moon', true));
+  document.getElementById('tabTelescopes').addEventListener('click', () => switchTab('telescopes', true));
   document.getElementById('tabNews').addEventListener('click', () => { state.highlightedEventId = null; switchTab('news', true); });
 
   document.getElementById('modeVisible').addEventListener('click', () => {
@@ -2232,32 +2424,212 @@
     return null;
   }
 
-  document.getElementById('gpsBtn').addEventListener('click', () => {
-    if (!navigator.geolocation) { alert('Brskalnik ne podpira GPS lokacije.'); return; }
+  const LAST_LOC_KEY = 'nebesni_radar_last_loc';
+
+  function applyLocationDisplay() {
     const locBadge = document.getElementById('locBadge');
-    locBadge.textContent = '📍 Iščem...';
+    if (!locBadge) return;
+    const coordText = `${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°`;
+    locBadge.textContent = `📍 ${state.placeName || 'Lokacija'} (${coordText})`;
+  }
+
+  function saveLastLocation() {
+    try {
+      localStorage.setItem(LAST_LOC_KEY, JSON.stringify({
+        lat: state.lat,
+        lon: state.lon,
+        altKm: state.altKm,
+        placeName: state.placeName
+      }));
+    } catch (_) {}
+  }
+
+  function loadSavedLocation() {
+    try {
+      const raw = localStorage.getItem(LAST_LOC_KEY);
+      if (!raw) return false;
+      const p = JSON.parse(raw);
+      if (typeof p.lat === 'number' && typeof p.lon === 'number') {
+        state.lat = p.lat;
+        state.lon = p.lon;
+        state.altKm = typeof p.altKm === 'number' ? p.altKm : 0.3;
+        state.placeName = typeof p.placeName === 'string' && p.placeName ? p.placeName : 'Lokacija';
+        applyLocationDisplay();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function detectLocation(silent = false) {
+    const gpsBtn = document.getElementById('gpsBtn');
+    const locBadge = document.getElementById('locBadge');
+    if (!navigator.geolocation) {
+      if (!silent && locBadge) locBadge.textContent = `📍 ${state.placeName} (GPS ni podprt)`;
+      return;
+    }
+    if (gpsBtn) gpsBtn.classList.add('is-spinning');
+    if (!silent && locBadge) locBadge.textContent = '📍 Osvežujem...';
+
     navigator.geolocation.getCurrentPosition(
       async pos => {
-        state.lat = pos.coords.latitude; state.lon = pos.coords.longitude;
+        state.lat = pos.coords.latitude;
+        state.lon = pos.coords.longitude;
         state.altKm = (pos.coords.altitude || 300) / 1000;
         state.placeName = 'Lokacija';
         state.passesCache.clear(); state.issNextPass = null; state.starlinkSummary = null;
-        const coordText = `${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°`;
-        locBadge.textContent = `📍 ${state.placeName} (${coordText})`;
+        applyLocationDisplay();
+        saveLastLocation();
         updateIssTopStrip(); recomputePositions(); renderSidePanel();
 
         const seq = ++geoLookupSeq;
         const name = await resolvePlaceName(state.lat, state.lon);
+        if (gpsBtn) gpsBtn.classList.remove('is-spinning');
         if (seq !== geoLookupSeq || !name) return;
         state.placeName = name;
-        locBadge.textContent = `📍 ${name} (${coordText})`;
+        applyLocationDisplay();
+        saveLastLocation();
       },
       () => {
-        locBadge.textContent = `📍 ${state.placeName} (${state.lat.toFixed(2)}°, ${state.lon.toFixed(2)}°)`;
-        alert('Dostop do GPS ni bil odobren (uporabljena je Ljubljana).');
-      }
+        if (gpsBtn) gpsBtn.classList.remove('is-spinning');
+        applyLocationDisplay();
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
     );
-  });
+  }
+
+  document.getElementById('gpsBtn').addEventListener('click', () => detectLocation(false));
+
+  function initPotdModal() {
+    const btn = document.getElementById('potdBtn');
+    const modal = document.getElementById('potdModal');
+    const modalClose = document.getElementById('potdModalClose');
+    const nextBtn = document.getElementById('potdNextBtn');
+    const titleEl = document.getElementById('potdModalTitle');
+    const metaEl = document.getElementById('potdMeta');
+    const imgWrap = document.getElementById('potdImgWrap');
+    const descEl = document.getElementById('potdDesc');
+    if (!btn || !modal) return;
+
+    const POTD_KEY = 'nebesni_radar_potd_v1';
+    const POTD_LIST_KEY = 'nebesni_radar_potd_pool_v1';
+    let pool = [];
+    let poolIdx = 0;
+
+    const renderEntry = (entry) => {
+      titleEl.textContent = `🌌 ${entry.title || 'Slika dneva'}`;
+      metaEl.textContent = `${entry.source || 'NASA'}${entry.date ? ` · ${entry.date}` : ''}`;
+      imgWrap.replaceChildren();
+      const img = document.createElement('img');
+      img.src = entry.url;
+      img.alt = entry.title || 'Slika dneva';
+      imgWrap.appendChild(img);
+      descEl.textContent = entry.description || 'Dnevna astronomska fotografija vesolja.';
+    };
+
+    const loadPool = async () => {
+      if (pool.length) return pool;
+      pool = await fetchNasaLibraryImages('deep space nebula galaxy james webb hubble', POTD_LIST_KEY, 24 * 3600000);
+      poolIdx = Math.floor(Date.now() / 86400000) % Math.max(1, pool.length);
+      return pool;
+    };
+
+    const loadDaily = async () => {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      try {
+        const raw = localStorage.getItem(POTD_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.day === todayKey && parsed.entry?.url) {
+            renderEntry(parsed.entry);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      imgWrap.innerHTML = '<span class="potd-loading">Nalagam vesoljsko sliko dneva...</span>';
+      descEl.textContent = '';
+
+      let entry = null;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4500);
+        const resp = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&thumbs=true', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          const url = data.media_type === 'video' ? data.thumbnail_url : data.url;
+          if (url) {
+            entry = {
+              title: data.title || 'NASA Slika dneva',
+              date: data.date ? new Date(data.date).toLocaleDateString('sl-SI') : '',
+              source: 'NASA APOD',
+              description: String(data.explanation || '').slice(0, 420),
+              url
+            };
+          }
+        }
+      } catch (_) {}
+
+      if (!entry) {
+        try {
+          const list = await loadPool();
+          if (list.length) {
+            const pick = list[Math.floor(Date.now() / 86400000) % list.length];
+            entry = {
+              title: pick.title,
+              date: pick.date ? new Date(pick.date).toLocaleDateString('sl-SI') : '',
+              source: `NASA · ${pick.center}`,
+              description: pick.description,
+              url: pick.url
+            };
+          }
+        } catch (_) {}
+      }
+
+      if (entry) {
+        try { localStorage.setItem(POTD_KEY, JSON.stringify({ day: todayKey, entry })); } catch (_) {}
+        renderEntry(entry);
+      } else {
+        imgWrap.innerHTML = '<span class="potd-loading" style="color:var(--danger);">Slika dneva trenutno ni dosegljiva.</span>';
+      }
+    };
+
+    btn.addEventListener('click', () => {
+      modal.hidden = false;
+      loadDaily();
+    });
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', async () => {
+        imgWrap.innerHTML = '<span class="potd-loading">Iščem drugo sliko...</span>';
+        try {
+          const list = await loadPool();
+          if (!list.length) throw new Error('Empty');
+          poolIdx = (poolIdx + 1) % list.length;
+          const pick = list[poolIdx];
+          renderEntry({
+            title: pick.title,
+            date: pick.date ? new Date(pick.date).toLocaleDateString('sl-SI') : '',
+            source: `NASA · ${pick.center}`,
+            description: pick.description,
+            url: pick.url
+          });
+        } catch (_) {
+          imgWrap.innerHTML = '<span class="potd-loading" style="color:var(--danger);">Slike trenutno ni mogoče naložiti.</span>';
+        }
+      });
+    }
+
+    const closeModal = () => { modal.hidden = true; };
+    if (modalClose) modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !modal.hidden) closeModal();
+    });
+  }
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
@@ -2378,6 +2750,8 @@
 
   // === ZAGON ===
   initPwaInstall();
+  initPotdModal();
+  loadSavedLocation();
   loadHeroIssPhoto();
   syncPanelCollapse();
   syncTabButtons();
@@ -2388,4 +2762,5 @@
   drawRadar();
   loadAllLayers(false);
   restartComputeLoop();
+  detectLocation(true);
 })();

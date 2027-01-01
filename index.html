@@ -34,15 +34,41 @@
         <h1 class="shimmer-title">Orbital Watch</h1>
       </div>
       <div class="sub-meta">
-        <span class="version-tag">v3.0 · Izdelava by m4dj</span>
+        <span class="version-tag">v3.0 · by m4dj</span>
         <span class="refresh-tag" id="refreshInfo">🔄 Osvežujem podatke...</span>
         <button id="refreshDataBtn" class="btn-xs" title="Ročno posodobi orbite">↻</button>
       </div>
     </div>
 
     <div class="controls">
-      <span class="loc-badge" id="locBadge">📍 Ljubljana (46.06°, 14.51°)</span>
-      <button id="gpsBtn" title="Uporabi GPS naprave">📍 Lokacija</button>
+      <button id="potdBtn" class="btn-sm btn-potd" title="Odpri vesoljsko sliko dneva">🌌 Slika dneva</button>
+      <div class="loc-group">
+        <span class="loc-badge" id="locBadge">📍 Ljubljana (46.06°, 14.51°)</span>
+        <button id="gpsBtn" class="icon-btn" title="Osveži GPS lokacijo" aria-label="Osveži GPS lokacijo">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hero-sun-strip">
+      <div class="hero-sun-arc">
+        <canvas id="sunArcCanvas" width="144" height="48"></canvas>
+      </div>
+      <div class="hero-sun-info">
+        <div class="hero-sun-top">
+          <span class="hero-sun-label"><span id="sunTitleIcon">🌙</span> <strong>Čas za opazovanje</strong></span>
+          <span id="clockStatus" class="sun-widget-clock">--:--:--</span>
+        </div>
+        <div class="hero-sun-bottom">
+          <span class="hero-sun-times">🌅 <strong id="sunriseTime">--:--</strong> · 🌇 <strong id="sunsetTime">--:--</strong></span>
+          <span id="sunStatus" class="hero-sun-status">Izračunavam temno noč...</span>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -143,31 +169,9 @@
         <div class="legend-item"><span class="triangle-swatch"></span> Odpadki / rakete</div>
       </div>
 
-      <!-- SREDINSKI MODEREN SONČNI INDIKATOR -->
-      <div class="sun-widget">
-        <div class="sun-widget-top">
-          <div class="sun-widget-title">
-            <span id="sunTitleIcon">🌙</span>
-            <span>ČAS ZA OPAZOVANJE</span>
-          </div>
-          <div id="clockStatus" class="sun-widget-clock">--:--:--</div>
-        </div>
-        <div class="sun-arc-wrap">
-          <canvas id="sunArcCanvas" width="300" height="92"></canvas>
-        </div>
-        <div class="sun-details">
-          <div class="sun-times">
-            <span>🌅 Vzhod: <strong id="sunriseTime">--:--</strong></span>
-            <span>🌇 Zahod: <strong id="sunsetTime">--:--</strong></span>
-          </div>
-          <div class="sun-status-row">
-            <span id="sunStatus">Izračunavam temno noč...</span>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- DESNO: VESOLJSKI CENTER (KOMANDNI PULT 3x3) -->
+    <!-- DESNO: VESOLJSKI CENTER (KOMANDNI PULT 5x2) -->
     <aside class="card side-panel" id="sidePanel">
       <div class="panel-header-bar" id="panelHeaderBar">
         <div class="panel-title-wrap">
@@ -205,6 +209,9 @@
           <button id="tabMoon" class="cmd-key">
             <span class="cmd-led"></span><span class="cmd-ico">🌕</span><span class="cmd-lbl">Luna</span>
           </button>
+          <button id="tabTelescopes" class="cmd-key">
+            <span class="cmd-led"></span><span class="cmd-ico">🌌</span><span class="cmd-lbl">Teleskopi</span>
+          </button>
           <button id="tabNews" class="cmd-key">
             <span class="cmd-led"></span><span class="cmd-ico">🌠</span><span class="cmd-lbl">Novičke</span>
           </button>
@@ -218,9 +225,26 @@
   </main>
 
   <footer class="footer-note">
-    <span>Podatki: CelesTrak · Launch Library 2 · NASA NeoWs · NOAA SWPC · Wikipedia</span>
+    <span>Podatki: CelesTrak · Launch Library 2 · NASA NeoWs &amp; Image Library · NOAA SWPC · Wikipedia</span>
     <span>Namig: Sredina radarja je zenit (naravnost nad glavo), rob pa obzorje.</span>
   </footer>
+</div>
+
+<div id="potdModal" class="install-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="potdModalTitle">
+  <div class="install-modal potd-modal">
+    <div class="potd-modal-head">
+      <h3 id="potdModalTitle">🌌 Slika dneva</h3>
+      <span id="potdMeta" class="badge badge-sunlit"></span>
+    </div>
+    <div class="potd-img-wrap" id="potdImgWrap">
+      <span class="potd-loading">Nalagam vesoljsko sliko...</span>
+    </div>
+    <p id="potdDesc" class="potd-desc"></p>
+    <div class="potd-actions">
+      <button id="potdNextBtn" class="btn-sm">↻ Druga slika</button>
+      <button id="potdModalClose" class="active btn-sm">Zapri</button>
+    </div>
+  </div>
 </div>
 
 <div id="installModal" class="install-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
