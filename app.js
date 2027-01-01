@@ -1995,7 +1995,7 @@
       launchDate: '2021-12-25',
       location: 'Lagrangeeva točka L2 (~1,5 mio km od Zemlje)',
       purpose: 'Infrardeče opazovanje prvih galaksij, meglic in atmosfer eksoplanetov.',
-      query: 'James Webb Space Telescope nebula galaxy'
+      query: 'James Webb nebula'
     },
     {
       id: 'hubble',
@@ -2005,7 +2005,7 @@
       launchDate: '1990-04-24',
       location: 'Nizka Zemljina orbita (~535 km)',
       purpose: 'Opazovanje vesolja v vidni, UV in bližnji infrardeči svetlobi.',
-      query: 'Hubble Space Telescope galaxy nebula'
+      query: 'Hubble nebula'
     },
     {
       id: 'chandra',
@@ -2015,7 +2015,7 @@
       launchDate: '1999-07-23',
       location: 'Visoko eliptična orbita (do ~139.000 km)',
       purpose: 'Rentgensko opazovanje črnih lukenj, supernov in vročega plina.',
-      query: 'Chandra X-ray Observatory'
+      query: 'Chandra X-ray'
     },
     {
       id: 'fermi',
@@ -2025,7 +2025,7 @@
       launchDate: '2008-06-11',
       location: 'Nizka Zemljina orbita (~550 km)',
       purpose: 'Spremljanje najmočnejših izbruhov žarkov gama, pulzarjev in kvazarjev.',
-      query: 'Fermi Gamma-ray Space Telescope sky'
+      query: 'Fermi gamma'
     }
   ];
 
@@ -2089,7 +2089,7 @@
     try {
       let items = state.telescopeCache.get(tel.id);
       if (!items) {
-        items = await fetchNasaLibraryImages(tel.query, `nebesni_radar_telescopes_v1_${tel.id}`, 24 * 3600000);
+        items = await fetchNasaLibraryImages(tel.query, `nebesni_radar_telescopes_v2_${tel.id}`, 24 * 3600000);
         state.telescopeCache.set(tel.id, items);
       }
       if (state.activeTab !== 'telescopes') return;
@@ -2496,40 +2496,107 @@
     return false;
   }
 
+  async function fallbackIpLocation() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const resp = await fetch('https://ipwho.is/', { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (!data || data.success === false) return null;
+      const lat = Number(data.latitude);
+      const lon = Number(data.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+      return {
+        lat,
+        lon,
+        placeName: String(data.city || data.region || 'Lokacija').trim()
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function applyResolvedCoords(lat, lon, altKm, approx = false, knownName = null) {
+    state.lat = lat;
+    state.lon = lon;
+    state.altKm = altKm;
+    state.placeName = knownName || 'Lokacija';
+    state.passesCache.clear();
+    state.issNextPass = null;
+    state.starlinkSummary = null;
+    applyLocationDisplay();
+    const locBadge = document.getElementById('locBadge');
+    if (locBadge) {
+      locBadge.title = approx
+        ? 'Približna lokacija po IP-naslovu (dovoli GPS v brskalniku za točen kraj)'
+        : 'Točna GPS lokacija naprave';
+    }
+    if (!approx) saveLastLocation();
+    updateIssTopStrip();
+    recomputePositions();
+    renderSidePanel();
+  }
+
   function detectLocation(silent = false) {
     const gpsBtn = document.getElementById('gpsBtn');
     const locBadge = document.getElementById('locBadge');
+    const hasSaved = (() => {
+      try { return Boolean(localStorage.getItem(LAST_LOC_KEY)); } catch (_) { return false; }
+    })();
+
+    const tryFallbackOrKeep = async (err) => {
+      const shouldTryIp = !hasSaved || !silent;
+      if (shouldTryIp) {
+        const ipLoc = await fallbackIpLocation();
+        if (ipLoc) {
+          applyResolvedCoords(ipLoc.lat, ipLoc.lon, 0.3, true, ipLoc.placeName);
+          const seq = ++geoLookupSeq;
+          const slName = await resolvePlaceName(ipLoc.lat, ipLoc.lon);
+          if (seq === geoLookupSeq && slName) {
+            state.placeName = slName;
+            applyLocationDisplay();
+          }
+          if (gpsBtn) gpsBtn.classList.remove('is-spinning');
+          return;
+        }
+      }
+
+      if (gpsBtn) gpsBtn.classList.remove('is-spinning');
+      applyLocationDisplay();
+      if (locBadge && err?.code === 1) {
+        locBadge.title = 'Dostop do GPS je blokiran v brskalniku (uporabljena je zadnja/privzeta lokacija).';
+      }
+    };
+
     if (!navigator.geolocation) {
-      if (!silent && locBadge) locBadge.textContent = `📍 ${state.placeName} (GPS ni podprt)`;
+      tryFallbackOrKeep(null);
       return;
     }
+
     if (gpsBtn) gpsBtn.classList.add('is-spinning');
     if (!silent && locBadge) locBadge.textContent = '📍 Osvežujem...';
 
     navigator.geolocation.getCurrentPosition(
       async pos => {
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
-        state.altKm = (pos.coords.altitude || 300) / 1000;
-        state.placeName = 'Lokacija';
-        state.passesCache.clear(); state.issNextPass = null; state.starlinkSummary = null;
-        applyLocationDisplay();
-        saveLastLocation();
-        updateIssTopStrip(); recomputePositions(); renderSidePanel();
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const altKm = (pos.coords.altitude || 300) / 1000;
+        applyResolvedCoords(lat, lon, altKm, false, 'Lokacija');
 
         const seq = ++geoLookupSeq;
-        const name = await resolvePlaceName(state.lat, state.lon);
+        const name = await resolvePlaceName(lat, lon);
         if (gpsBtn) gpsBtn.classList.remove('is-spinning');
         if (seq !== geoLookupSeq || !name) return;
         state.placeName = name;
         applyLocationDisplay();
         saveLastLocation();
       },
-      () => {
-        if (gpsBtn) gpsBtn.classList.remove('is-spinning');
-        applyLocationDisplay();
+      (err) => {
+        tryFallbackOrKeep(err);
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }
     );
   }
 
@@ -2546,8 +2613,8 @@
     const descEl = document.getElementById('potdDesc');
     if (!btn || !modal) return;
 
-    const POTD_KEY = 'nebesni_radar_potd_v1';
-    const POTD_LIST_KEY = 'nebesni_radar_potd_pool_v1';
+    const POTD_KEY = 'nebesni_radar_potd_v2';
+    const POTD_LIST_KEY = 'nebesni_radar_potd_pool_v2';
     let pool = [];
     let poolIdx = 0;
 
@@ -2558,13 +2625,19 @@
       const img = document.createElement('img');
       img.src = entry.url;
       img.alt = entry.title || 'Slika dneva';
+      img.addEventListener('error', () => {
+        imgWrap.innerHTML = '<span class="potd-loading" style="color:var(--danger);">Slike ni bilo mogoče prikazati. Klikni »Druga slika«.</span>';
+      });
       imgWrap.appendChild(img);
       descEl.textContent = entry.description || 'Dnevna astronomska fotografija vesolja.';
     };
 
     const loadPool = async () => {
       if (pool.length) return pool;
-      pool = await fetchNasaLibraryImages('deep space nebula galaxy james webb hubble', POTD_LIST_KEY, 24 * 3600000);
+      pool = await fetchNasaLibraryImages('nebula', POTD_LIST_KEY, 24 * 3600000);
+      if (!pool.length) {
+        pool = await fetchNasaLibraryImages('galaxy', `${POTD_LIST_KEY}_alt`, 24 * 3600000);
+      }
       poolIdx = Math.floor(Date.now() / 86400000) % Math.max(1, pool.length);
       return pool;
     };
